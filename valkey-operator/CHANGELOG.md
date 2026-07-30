@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.10.2
+
+### Fixed
+
+- Align ServiceMonitor endpoint port name and scrape scheme with `metrics.secure`.
+  When secure metrics are enabled the metrics Service exposes port `https`, but
+  the ServiceMonitor previously always targeted port `http`, so scrapes failed.
+  Defaults `scheme: https` when `metrics.secure` is true and
+  `serviceMonitor.scheme` is unset.
+
+### Added
+
+- `metrics.serviceMonitor.insecureSkipVerify` (default `false`). When true and
+  `metrics.secure` is true and `serviceMonitor.tlsConfig` is empty, injects
+  `tlsConfig.insecureSkipVerify` for the operator's self-signed metrics cert.
+  Explicit `serviceMonitor.tlsConfig` always wins.
+
 ## 0.10.1
 
 - New `rbac.namespaced` value, default `false`. When `true`, the chart binds the manager ClusterRole with a RoleBinding in each namespace in `manager.watchNamespaces` and omits the manager ClusterRoleBinding, so the operator has its manager permissions only in the namespaces it watches. It requires a non-empty `manager.watchNamespaces`, and each of those namespaces must exist before install or upgrade. See [Namespace-scoped RBAC](README.md#namespace-scoped-rbac).
@@ -49,21 +66,6 @@
 ### Changed
 
 - Add log level configuration example to valkey-operator deployment.
-
-### Fixed
-
-- Align ServiceMonitor endpoint port name and scrape scheme with `metrics.secure`.
-  When secure metrics are enabled the metrics Service exposes port `https`, but
-  the ServiceMonitor previously always targeted port `http`, so scrapes failed.
-  Defaults `scheme: https` when `metrics.secure` is true and
-  `serviceMonitor.scheme` is unset.
-
-### Added
-
-- `metrics.serviceMonitor.insecureSkipVerify` (default `false`). When true and
-  `metrics.secure` is true and `serviceMonitor.tlsConfig` is empty, injects
-  `tlsConfig.insecureSkipVerify` for the operator's self-signed metrics cert.
-  Explicit `serviceMonitor.tlsConfig` always wins.
 
 ## 0.4.0
 
