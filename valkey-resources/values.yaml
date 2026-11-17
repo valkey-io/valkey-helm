@@ -117,7 +117,8 @@ cluster:
     # cannot set both. Removed in v1beta1.
     # replicas: 1
 
-    # Override the default Valkey image.
+    # Valkey image, used as written. Overrides cluster.image and
+    # global.imageRegistry.
     # image: valkey/valkey:9.0.0
 
     # Durable storage for each ValkeyNode. Requires workloadType StatefulSet.
@@ -152,6 +153,9 @@ cluster:
     #   # Enable or disable the sidecar. Enabled when unset.
     #   enabled: true
     #   # Override the default exporter image.
+    #   image: oliver006/redis_exporter:v1.88.0
+    #   # Exporter image, used as written. Overrides cluster.exporter.image
+    #   # and global.imageRegistry.
     #   image: oliver006/redis_exporter:v1.88.0
     #   # Additional command-line arguments for the exporter container.
     #   args:
