@@ -16,6 +16,7 @@ metadata:
 {{- $ctx := dict "spec" $spec "root" . }}
 {{- /* Order matters: see templates/_valkeycluster.tpl */}}
 {{- include "valkey-resources.spec.additional" $ctx }}
+{{- include "valkey-resources.spec.images" $ctx }}
 {{- include "valkey-resources.spec.replicas" $ctx }}
 {{- include "valkey-resources.spec.serviceAccount" $ctx }}
 {{- include "valkey-resources.spec.usersSecret" $ctx }}

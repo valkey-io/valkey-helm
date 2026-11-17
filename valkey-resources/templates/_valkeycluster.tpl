@@ -26,6 +26,31 @@ through tpl and parsed as YAML, over the spec.
 {{- end }}
 
 {{/*
+Pin the Valkey and exporter images from cluster.image and
+cluster.exporter.image, so an operator upgrade does not change them. An image
+already set in cluster.spec or through the escape hatch wins.
+*/}}
+{{- define "valkey-resources.spec.images" -}}
+{{- $spec := .spec }}
+{{- $root := .root }}
+{{- $image := $root.Values.cluster.image }}
+{{- if and (kindIs "map" $image) $image (not $spec.image) }}
+{{- $_ := set $spec "image" (include "valkey-resources.image" (dict "image" $image "global" $root.Values.global "path" "cluster.image")) }}
+{{- end }}
+{{- $exporterImage := ($root.Values.cluster.exporter | default dict).image }}
+{{- if and (kindIs "map" $exporterImage) $exporterImage }}
+{{- $exporter := $spec.exporter }}
+{{- if not (kindIs "map" $exporter) }}
+{{- $exporter = dict }}
+{{- end }}
+{{- if not $exporter.image }}
+{{- $_ := set $exporter "image" (include "valkey-resources.image" (dict "image" $exporterImage "global" $root.Values.global "path" "cluster.exporter.image")) }}
+{{- $_ := set $spec "exporter" $exporter }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
 Treat a null replicas or replicasPerShard as unset, which drops a value reused
 from an earlier release. Without either field the operator runs no replicas,
 so default replicasPerShard to 1.
