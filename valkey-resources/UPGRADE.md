@@ -5,6 +5,7 @@
 ### Operator v0.10.0 and user Secrets
 
 **What changed:** the chart's `appVersion` is operator v0.10.0. Upgrade the `valkey-operator` chart to 0.10.0 and apply both v0.10.0 CRDs first, as its [UPGRADE.md](../valkey-operator/UPGRADE.md) describes. Operator v0.10.0 no longer reads a user's password from `<cluster>-users` by default: every enabled user whose password type is `Secret` must name its Secret, and the API server rejects a new or changed user without one. With `usersSecret.create: true`, the chart now sets `password.secret.name` to its Secret on each such `cluster.spec.acl.users` entry, and checks their keys against `usersSecret.passwords`.
+**What changed:** `cluster.spec` was a pass-through to `ValkeyCluster.spec`. It is now validated by `values.schema.json`, which follows the ValkeyCluster CRD at the chart's `appVersion` (v0.9.0). The schema rejects keys the CRD does not have, so `helm install`, `helm upgrade`, `helm lint` and `helm template` fail on them. Kubernetes types embedded in the spec (`resources`, `affinity`, `tolerations`, `topologySpreadConstraints`, `containers`, `config` and similar) stay open. Every field accepts `null`. `cluster` itself accepts only `annotations`, `labels`, `image`, `exporter`, `spec`, `additionalSpec` and `additionalSpecString`.
 
 **Who is affected:**
 
