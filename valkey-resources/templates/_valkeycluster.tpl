@@ -51,6 +51,70 @@ already set in cluster.spec or through the escape hatch wins.
 {{- end }}
 
 {{/*
+Add global.imagePullSecrets to spec.imagePullSecrets. A name already in the
+list is kept once.
+*/}}
+{{- define "valkey-resources.spec.pullSecrets" -}}
+{{- $spec := .spec }}
+{{- $root := .root }}
+{{- $globalSecrets := (($root.Values.global | default dict).imagePullSecrets | default list) }}
+{{- if $globalSecrets }}
+{{- $secrets := list }}
+{{- if kindIs "slice" $spec.imagePullSecrets }}
+{{- $secrets = $spec.imagePullSecrets }}
+{{- end }}
+{{- $have := dict }}
+{{- range $secret := $secrets }}
+{{- if kindIs "map" $secret }}
+{{- $_ := set $have (toString $secret.name) true }}
+{{- end }}
+{{- end }}
+{{- range $secret := $globalSecrets }}
+{{- $entry := ternary $secret (dict "name" $secret) (kindIs "map" $secret) }}
+{{- if not (hasKey $have (toString $entry.name)) }}
+{{- $secrets = append $secrets $entry }}
+{{- $_ := set $have (toString $entry.name) true }}
+{{- end }}
+{{- end }}
+{{- $_ := set $spec "imagePullSecrets" $secrets }}
+{{- end }}
+{{- end }}
+
+{{/*
+Apply cluster.image.pullPolicy and cluster.exporter.image.pullPolicy.
+ValkeyCluster has no pull policy field, so the containers patch reaches the
+operator's containers by name. An imagePullPolicy already set on the entry wins.
+*/}}
+{{- define "valkey-resources.spec.pullPolicies" -}}
+{{- $spec := .spec }}
+{{- $root := .root }}
+{{- $pullPolicies := list (list "server" (($root.Values.cluster.image | default dict).pullPolicy | default "")) (list "metrics-exporter" ((($root.Values.cluster.exporter | default dict).image | default dict).pullPolicy | default "")) }}
+{{- range $pair := $pullPolicies }}
+{{- $containerName := index $pair 0 }}
+{{- $policy := index $pair 1 }}
+{{- if $policy }}
+{{- $containers := list }}
+{{- if kindIs "slice" $spec.containers }}
+{{- $containers = $spec.containers }}
+{{- end }}
+{{- $found := false }}
+{{- range $container := $containers }}
+{{- if and (kindIs "map" $container) (eq (toString $container.name) $containerName) }}
+{{- $found = true }}
+{{- if not $container.imagePullPolicy }}
+{{- $_ := set $container "imagePullPolicy" $policy }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if not $found }}
+{{- $containers = append $containers (dict "name" $containerName "imagePullPolicy" $policy) }}
+{{- end }}
+{{- $_ := set $spec "containers" $containers }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
 Treat a null replicas or replicasPerShard as unset, which drops a value reused
 from an earlier release. Without either field the operator runs no replicas,
 so default replicasPerShard to 1.
