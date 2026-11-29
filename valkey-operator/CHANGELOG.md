@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+
+- Valkey Operator version defaults to v0.10.0. See the [v0.10.0 release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0) for the upstream changes.
+- The ClusterRole grants `get` and `patch` on `pods/status`. The operator uses them to set the `valkey.io/initial-sync-complete` readiness gate on each Valkey pod. Without them, the first pod the upgrade replaces stays not Ready and the roll stops there.
+
+> **Note:** CRDs are not upgraded automatically by Helm. Apply both v0.10.0 CRDs before upgrading the chart. With the old CRDs, the operator updates ValkeyNodes in a loop and a new cluster gets no pods. See [UPGRADE.md](UPGRADE.md).
+
 ## 0.9.0
 
 - Valkey Operator version defaults to v0.9.0. See the [v0.9.0 release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v0.9.0) for the upstream changes.

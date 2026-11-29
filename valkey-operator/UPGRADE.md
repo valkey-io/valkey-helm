@@ -1,5 +1,34 @@
 # Upgrade
 
+## From 0.9.x to 0.10.0
+
+This version updates the CRDs to match the valkey-operator release bundled in this chart.
+Helm does not upgrade CRDs during `helm upgrade`, so you must apply them manually before upgrading.
+With the v0.9 CRDs, or with only the new ValkeyCluster CRD, the v0.10 operator updates ValkeyNodes in a loop. Every cluster stays in `Reconciling/UpdatingNodes`, a new cluster gets ValkeyNodes but no pods, and `spec.probes` never reaches the pods.
+
+Before upgrading, check your ValkeyClusters for specs that the new validation rules reject: `spec.config` keys that are not lowercase or that the operator owns, and enabled users that do not name their password Secret. Clusters that break a rule keep running, but cannot add nodes or change `spec.config` until they are fixed. The [release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0) have a command that lists them and the fix for each.
+
+Run these commands to update the CRDs before applying the upgrade. `--force-conflicts` is needed because Helm owns the CRD fields it installed:
+
+```console
+kubectl apply --server-side --force-conflicts -f https://raw.githubusercontent.com/valkey-io/valkey-operator/v0.10.0/config/crd/bases/valkey.io_valkeyclusters.yaml
+kubectl apply --server-side --force-conflicts -f https://raw.githubusercontent.com/valkey-io/valkey-operator/v0.10.0/config/crd/bases/valkey.io_valkeynodes.yaml
+```
+
+If the release sets `image.tag`, a plain `helm upgrade` keeps the stored value. Pass your full values file with the tag removed or set to v0.10.0, or add `--reuse-values --set image.tag=` to the upgrade command.
+
+Then upgrade the chart:
+
+```console
+helm upgrade <release-name> valkey/valkey-operator --version 0.10.0
+```
+
+If the CRDs are applied after the chart upgrade, restart the operator Deployment afterwards. An operator that was running when the CRDs changed keeps updating ValkeyNodes in a loop until it restarts.
+
+The chart's ClusterRole now grants `get` and `patch` on `pods/status`, for the readiness gate the operator sets on each Valkey pod once it has its shard's data. If you replace the chart's ClusterRole with your own, add both verbs, or the upgrade roll stops at the first pod.
+
+The upgrade rolls every ValkeyCluster once, one node at a time, and renames the operator-managed Secrets from `internal-<cluster>-*` to `valkey-<cluster>-*`. A shard with no replica and no persistence loses its data in that roll. See the [release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0) for details.
+
 ## From 0.8.x to 0.9.0
 
 This version updates the CRDs to match the valkey-operator release bundled in this chart.
