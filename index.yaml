@@ -1029,6 +1029,30 @@ entries:
     version: 0.1.0
   valkey-resources:
   - apiVersion: v2
+    appVersion: v0.10.0
+    created: "2026-11-30T15:58:57.637041861Z"
+    description: Helm chart for operator-managed Valkey resources (ValkeyCluster)
+    digest: 79b5cda4ed2b8fcd147099ce2cdf93435ed339bbf8a745b1595714f1674a4011
+    home: https://valkey.io/valkey-helm/
+    icon: https://dyltqmyl993wv.cloudfront.net/assets/stacks/valkey/img/valkey-stack-220x234.png
+    kubeVersion: '>=1.20.0-0'
+    maintainers:
+    - name: daanvinken
+      url: https://github.com/daanvinken
+    - name: Bloodraven21
+      url: https://github.com/Bloodraven21
+    - name: Sagar2366
+      url: https://github.com/sagar2366
+    name: valkey-resources
+    sources:
+    - https://github.com/valkey-io/valkey-helm.git
+    - https://github.com/valkey-io/valkey-operator.git
+    - https://valkey.io
+    type: application
+    urls:
+    - https://github.com/valkey-io/valkey-helm/releases/download/valkey-resources-0.7.0/valkey-resources-0.7.0.tgz
+    version: 0.7.0
+  - apiVersion: v2
     appVersion: v0.9.0
     created: "2026-11-12T15:41:44.814708075Z"
     description: Helm chart for operator-managed Valkey resources (ValkeyCluster)
@@ -1244,4 +1268,4 @@ entries:
     urls:
     - https://github.com/valkey-io/valkey-helm/releases/download/valkey-resources-0.1.0/valkey-resources-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-30T15:57:49.032025133Z"
+generated: "2026-11-30T15:58:57.637234012Z"
