@@ -140,7 +140,9 @@ A non-empty `cluster.spec.image` or `cluster.spec.exporter.image` (or the same k
 
 The operator falls back to its own default images (`--default-valkey-image`, `--default-exporter-image`) when `spec.image` is empty. Pinning the image in each ValkeyCluster means an operator upgrade does not change a cluster's Valkey version, so the operator and each cluster upgrade separately. To fall back to the operator's default images, set `cluster.image: null` and `cluster.exporter: null`. The chart then renders neither `spec.image` nor `spec.exporter.image`.
 
-An image pull policy is not available yet.
+`cluster.image.pullPolicy` and `cluster.exporter.image.pullPolicy` set `imagePullPolicy` on the `server` and `metrics-exporter` entries of `spec.containers`. The operator merges those entries by name. An `imagePullPolicy` written on the entry in `cluster.spec.containers` wins. The exporter policy is skipped while `cluster.spec.exporter.enabled` is false.
+
+`global.imagePullSecrets` is a list of Secret names or `{name: x}` maps. The names are appended to `spec.imagePullSecrets` after any in `cluster.spec` and are de-duplicated by name.
 
 ### Naming
 

@@ -51,6 +51,14 @@ cluster:
 
 **Who is affected:** values that set `image: ""` in the escape hatch to clear the image. To let the operator pick the image again, set `cluster.image: null` for Valkey or `cluster.exporter.image: null` for the exporter.
 
+### `global.imagePullSecrets`
+
+**What changed:** the chart appends the Secrets in `global.imagePullSecrets` to `spec.imagePullSecrets`.
+
+**Who is affected:** releases where valkey-resources is a subchart of a parent that already sets `global.imagePullSecrets`. The parent's value now reaches this chart, the Secrets are appended to the pods' `imagePullSecrets`, and the pods roll on upgrade.
+
+**How to configure:** there is no per-chart opt-out. Plan the upgrade for the roll, or remove `global.imagePullSecrets` from the parent, which removes it from every subchart.
+
 ## From 0.6.x
 
 ### Operator v0.10.0 and user Secrets
