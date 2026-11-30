@@ -64,6 +64,39 @@ metadata:
 {{- if $spec.users }}
 {{- $_ := set $spec "users" $users }}
 {{- end }}
+{{- /* Operator v0.10.0 no longer defaults a user's Secret, so acl.users name this one */}}
+{{- if $spec.acl }}
+{{- if $spec.acl.users }}
+{{- $aclUsers := list }}
+{{- range $user := $spec.acl.users }}
+{{- $user = deepCopy $user }}
+{{- $password := deepCopy (default dict $user.password) }}
+{{- $state := tpl (toString (default "Enabled" $user.state)) $ }}
+{{- $type := tpl (toString (default "Secret" $password.type)) $ }}
+{{- /* The operator reads no password for these users */}}
+{{- if and (ne $state "Disabled") (eq $type "Secret") }}
+{{- $ref := deepCopy (default dict $password.secret) }}
+{{- $refName := tpl (toString (default "" $ref.name)) $ }}
+{{- if or (eq $refName "") (eq $refName $secretName) }}
+{{- if eq $refName "" }}
+{{- $_ := set $ref "name" $secretName }}
+{{- $_ := set $password "secret" $ref }}
+{{- $_ := set $user "password" $password }}
+{{- end }}
+{{- $userName := tpl (toString $user.name) $ }}
+{{- range $key := (default (list $userName) $ref.keys) }}
+{{- $key = tpl (toString $key) $ }}
+{{- if not (hasKey $.Values.usersSecret.passwords $key) }}
+{{- fail (printf "cluster.spec.acl.users %q reads password key %q, but usersSecret.passwords has no entry for it" $userName $key) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $aclUsers = append $aclUsers $user }}
+{{- end }}
+{{- $_ := set $spec.acl "users" $aclUsers }}
+{{- end }}
+{{- end }}
 {{- end }}
 spec:
   {{- tpl (toYaml $spec) . | nindent 2 }}

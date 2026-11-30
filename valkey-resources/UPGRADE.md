@@ -2,13 +2,25 @@
 
 ## From 0.6.x
 
-### Validated `cluster.spec`
+### Operator v0.10.0 and user Secrets
 
-**What changed:** `cluster.spec` was a pass-through to `ValkeyCluster.spec`. It is now validated by `values.schema.json`, which follows the ValkeyCluster CRD at the chart's `appVersion` (v0.9.0). The schema rejects keys the CRD does not have, so `helm install`, `helm upgrade`, `helm lint` and `helm template` fail on them. Kubernetes types embedded in the spec (`resources`, `affinity`, `tolerations`, `topologySpreadConstraints`, `containers`, `config` and similar) stay open. Every field accepts `null`. `cluster` itself accepts only `annotations`, `labels`, `spec`, `additionalSpec` and `additionalSpecString`.
+**What changed:** the chart's `appVersion` is operator v0.10.0. Upgrade the `valkey-operator` chart to 0.10.0 and apply both v0.10.0 CRDs first, as its [UPGRADE.md](../valkey-operator/UPGRADE.md) describes. Operator v0.10.0 no longer reads a user's password from `<cluster>-users` by default: every enabled user whose password type is `Secret` must name its Secret, and the API server rejects a new or changed user without one. With `usersSecret.create: true`, the chart now sets `password.secret.name` to its Secret on each such `cluster.spec.acl.users` entry, and checks their keys against `usersSecret.passwords`.
 
 **Who is affected:**
 
-- Values that use only v0.9.0 fields are not affected. They render byte-identical to 0.6.0.
+- Releases with `usersSecret.create: true` and `cluster.spec.acl.users`. The chart adds `password.secret.name: <fullname>-users`, the Secret the operator already read, so the generated ACL does not change. The render fails if one of those users reads a key that `usersSecret.passwords` does not have.
+- Releases whose `cluster.spec.acl.users` relied on a `<fullname>-users` Secret created outside the chart. Add `password.secret.name` to each such user.
+- Releases with the deprecated `cluster.spec.users` that relied on the default Secret. Operator v0.10.0 rejects any change to a stored `users` list, so the chart cannot add the name. The cluster reports `Degraded` with reason `UsersACLUnresolved` until you move the users to `cluster.spec.acl.users`, with `password.secret.name` set, in the same upgrade that removes `cluster.spec.users`.
+
+**How to configure:** list the clusters to fix with the check in the [v0.10.0 release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0), which also covers `spec.config` keys the new rules reject.
+
+### Validated `cluster.spec`
+
+**What changed:** `cluster.spec` was a pass-through to `ValkeyCluster.spec`. It is now validated by `values.schema.json`, which follows the ValkeyCluster CRD at the chart's `appVersion` (v0.10.0). The schema rejects keys the CRD does not have, so `helm install`, `helm upgrade`, `helm lint` and `helm template` fail on them. Kubernetes types embedded in the spec (`resources`, `affinity`, `tolerations`, `topologySpreadConstraints`, `containers`, `config` and similar) stay open. Every field accepts `null`. `cluster` itself accepts only `annotations`, `labels`, `spec`, `additionalSpec` and `additionalSpecString`.
+
+**Who is affected:**
+
+- Values that use only v0.9.0 fields are not affected. Apart from the user Secret change above, they render byte-identical to 0.6.0.
 - Values with a CRD field newer than the chart. These used to pass through.
 - Values with a typo at a level the operator owns. The API server used to prune the unknown key without a message.
 - Values with a templated string on a field the schema types as integer, boolean or enum, such as `shards: "{{ .Values.extraValues.shards }}"`. Validation runs before `tpl`, so the schema sees the string.

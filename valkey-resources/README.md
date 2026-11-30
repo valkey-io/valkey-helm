@@ -1,6 +1,6 @@
 # valkey-resources
 
-![Version: 0.6.0](https://img.shields.io/badge/Version-0.6.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v0.9.0](https://img.shields.io/badge/AppVersion-v0.9.0-informational?style=flat-square)
+![Version: 0.7.0](https://img.shields.io/badge/Version-0.7.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v0.10.0](https://img.shields.io/badge/AppVersion-v0.10.0-informational?style=flat-square)
 
 Deploys a single operator managed `ValkeyCluster`. Does not install the operator.
 
@@ -8,9 +8,9 @@ Deploys a single operator managed `ValkeyCluster`. Does not install the operator
 
 * Kubernetes 1.31+
 * Helm 3.5+
-* [valkey-operator](../valkey-operator/) **v0.9.0+** installed (CRDs present)
+* [valkey-operator](../valkey-operator/) **v0.10.0+** installed (CRDs present)
 
-Without matching CRDs the API server rejects `ValkeyCluster` on apply. Helm does not upgrade CRDs for you; apply the operator chart CRDs when moving to v0.9.0. See [CHANGELOG.md](CHANGELOG.md) and the operator [v0.9.0](https://github.com/valkey-io/valkey-operator/releases/tag/v0.9.0) notes.
+Without matching CRDs the API server rejects `ValkeyCluster` on apply. Helm does not upgrade CRDs for you; apply the operator chart CRDs when moving to v0.10.0. See [CHANGELOG.md](CHANGELOG.md) and the operator [v0.10.0](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0) notes.
 
 ## Install
 
@@ -185,7 +185,7 @@ Set `networkPolicy.operator: null` to drop the operator rule. An empty map does 
 
 ### Users Secret
 
-The operator reads ACL user passwords from the Secret `<ValkeyCluster name>-users` unless `cluster.spec.users[].passwordSecret.name` is set. The data key defaults to the username. The chart can render that Secret:
+From operator v0.10.0, every enabled user whose password type is `Secret` must name its Secret in `password.secret.name`, or `passwordSecret.name` in the deprecated `users`. The data key defaults to the username. The chart can render a Secret for them and name it on each user:
 
 ```yaml
 usersSecret:
@@ -197,17 +197,15 @@ usersSecret:
 | Value | Description | Default |
 |---|---|---|
 | `usersSecret.create` | Render the Secret | `false` |
-| `usersSecret.name` | Secret name. Users without `passwordSecret.name` are pointed at it | `<fullname>-users` |
+| `usersSecret.name` | Secret name. Users in `acl.users` without `password.secret.name` are pointed at it | `<fullname>-users` |
 | `usersSecret.annotations` | Annotations on the Secret | `{}` |
 | `usersSecret.passwords` | Map of username to password. Each key becomes a data key. Values must be strings | `{}` |
 
-Passwords must be strings. YAML reads unquoted values such as `0123`, `1.10`, `on` or very long digit strings as numbers or booleans and changes them before the chart sees them (`0123` becomes `83`), so the schema rejects them: quote them, or pass them with `--set-string`. `usersSecret.name` may use templates. The render fails when `passwords` is empty, when a password is an empty string, or when a user in `users` (from `cluster.spec` or `cluster.additionalSpec`) reads a key that `passwords` does not have. A user reads the key named after it, or each key in its `passwordSecret.keys`. Users the operator reads no password for (`nopass: true`, `resetpass: true` or `enabled: false`), and users whose `passwordSecret.name` names another Secret, are not checked. When `usersSecret.name` is set, the chart sets `passwordSecret.name` on every other user that does not set it. Passwords in values files are stored in plain text in the release, so supply them from a secrets tool rather than committing them. See [examples/users-secret.yaml](examples/users-secret.yaml).
-
-The checks above read `users` only. With `cluster.spec.acl.users` (operator v0.9.0+) the rendered Secret still works under its default name, because the operator reads `<fullname>-users` with the username as the key. The chart does not check `acl.users` against `passwords`, and it does not set `password.secret.name` when `usersSecret.name` is set: name the Secret on each user yourself.
+Passwords must be strings. YAML reads unquoted values such as `0123`, `1.10`, `on` or very long digit strings as numbers or booleans and changes them before the chart sees them (`0123` becomes `83`), so the schema rejects them: quote them, or pass them with `--set-string`. `usersSecret.name` may use templates. The render fails when `passwords` is empty, when a password is an empty string, or when a user in `acl.users` or `users` (from `cluster.spec` or `cluster.additionalSpec`) reads a key that `passwords` does not have. A user reads the key named after it, or each key in its `password.secret.keys` (`passwordSecret.keys` in `users`). Users the operator reads no password for (`state: Disabled` or `password.type` `Any` or `Disabled` in `acl.users`; `nopass: true`, `resetpass: true` or `enabled: false` in `users`), and users that name another Secret, are not checked. The chart sets `password.secret.name` to this Secret on every other `acl.users` entry that does not set it. In `users` it sets `passwordSecret.name` only when `usersSecret.name` is set, because operator v0.10.0 rejects a change to a stored `users` list. Passwords in values files are stored in plain text in the release, so supply them from a secrets tool rather than committing them. See [examples/users-secret.yaml](examples/users-secret.yaml).
 
 To use a Secret you manage yourself, leave `usersSecret.create: false` and set `cluster.spec.acl.users[].password.secret.name` (see [examples/users-acl.yaml](examples/users-acl.yaml)).
 
-Setting `usersSecret.create` back to `false` makes Helm delete the Secret on the next upgrade, and the operator then fails to reconcile users until the Secret exists again. To take the Secret over, add `helm.sh/resource-policy: keep` to `usersSecret.annotations` and upgrade once before turning `create` off. If `usersSecret.name` is set, also set `passwordSecret.name` to that name on each user in `cluster.spec.users` when you turn `create` off: the chart only adds it while `create` is true, and without it the operator reads `<fullname>-users`. To move to a different Secret, create it and point `passwordSecret.name` at it first.
+Setting `usersSecret.create` back to `false` makes Helm delete the Secret on the next upgrade, and the operator then fails to reconcile users until the Secret exists again. To take the Secret over, add `helm.sh/resource-policy: keep` to `usersSecret.annotations` and upgrade once before turning `create` off. Also set `password.secret.name` to that Secret on each user in `cluster.spec.acl.users` when you turn `create` off: the chart only adds it while `create` is true, and operator v0.10.0 rejects a user without it. To move to a different Secret, create it and point `passwordSecret.name` at it first.
 
 **Release model:** one logical workload per Helm release. v0.1 only renders `ValkeyCluster`. When more kinds land, the chart will keep that model (enable the kinds you need for that one workload; multiple independent clusters remain multiple releases).
 

@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 ### Changed
 
-- **Breaking:** `cluster.spec` is validated against the ValkeyCluster CRD at the chart's `appVersion` (v0.9.0). A key the CRD does not have, at any level the operator owns, now fails the render with a schema error instead of being pruned by the API server. Move CRD fields newer than the chart to `cluster.additionalSpec`. A templated string on a field typed as integer, boolean or enum also fails now, because validation runs before `tpl`: set that field through `additionalSpec` or `additionalSpecString`. Values that use only v0.9.0 fields render byte-identical to 0.6.0. See [UPGRADE.md](UPGRADE.md).
+- `appVersion` defaults to operator **v0.10.0** (up from v0.9.0). Upgrade the `valkey-operator` chart to 0.10.0 and apply both v0.10.0 CRDs first. See the [v0.10.0 release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0).
+- **Breaking:** with `usersSecret.create`, the chart sets `password.secret.name` to its Secret on every enabled `cluster.spec.acl.users` entry whose password type is `Secret` and that names no Secret, and the render fails when such a user reads a key that `usersSecret.passwords` lacks. Operator v0.10.0 no longer defaults a user's Secret to `<cluster>-users`, and rejects an enabled user without one. The operator reads the same Secret and key as before, so the generated ACL does not change. See [UPGRADE.md](UPGRADE.md).
+- **Breaking:** `cluster.spec` is validated against the ValkeyCluster CRD at the chart's `appVersion` (v0.10.0). A key the CRD does not have, at any level the operator owns, now fails the render with a schema error instead of being pruned by the API server. Move CRD fields newer than the chart to `cluster.additionalSpec`. A templated string on a field typed as integer, boolean or enum also fails now, because validation runs before `tpl`: set that field through `additionalSpec` or `additionalSpecString`. Values that use only v0.9.0 fields render as in 0.6.0, apart from the `usersSecret` change above. See [UPGRADE.md](UPGRADE.md).
 - `cluster` accepts only `annotations`, `labels`, `spec`, `additionalSpec` and `additionalSpecString`.
 - Kubernetes types embedded in the spec (`resources`, `affinity`, `tolerations`, `topologySpreadConstraints`, `containers`, `config` and similar) stay open and accept any content. Every field also accepts `null`.
 
@@ -12,6 +14,7 @@
 
 - `cluster.additionalSpec` is deep-merged over `cluster.spec`, and `cluster.additionalSpecString` (a string rendered with `tpl` and parsed as YAML) over that. Maps merge, lists replace, and the escape hatch wins, including `false`, `0`, `""` and `[]`. `null` deletes the key. The chart's own logic (`replicasPerShard` default, `serviceAccountName`, `usersSecret`) runs on the merged result. See [`examples/additional-spec.yaml`](examples/additional-spec.yaml).
 - `values.yaml` documents every ValkeyCluster field as commented-out YAML.
+- The schema and `values.yaml` cover the v0.10.0 fields `cluster.spec.probes` and `cluster.spec.acl.systemUsers.passwordRotation`.
 
 ## 0.6.0
 
