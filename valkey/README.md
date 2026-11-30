@@ -334,6 +334,7 @@ HAProxy runs 3 pods by default (`haproxy.replicas`), labelled `app.kubernetes.io
 Like the Sentinels, they take their own `haproxy.affinity`, `haproxy.topologySpreadConstraints`, `haproxy.podLabels`, `haproxy.podAnnotations`, `haproxy.nodeSelector` and `haproxy.tolerations`, and their own `haproxy.podDisruptionBudget`.
 `haproxy.strategy` sets the Deployment's rollout strategy.
 HAProxy listens on IPv4 only by default; set `haproxy.config.listenIPv6: true` on IPv6-only clusters and on dual stack clusters whose primary family is IPv6.
+`haproxy.metrics.enabled` serves HAProxy's built-in Prometheus exporter at `/metrics` on `haproxy.config.healthPort`, and `haproxy.metrics.podMonitor.enabled` adds a PodMonitor for it; [docs/internals.md](docs/internals.md#metrics) lists the series that show whether HAProxy has a node to send writes to.
 
 With authentication, HAProxy health checks Valkey as `haproxy.checkUser` (default `default`), which needs `+info` and `+ping`.
 
@@ -522,6 +523,15 @@ Use the `valkey-operator` and `valkey-resources` charts in this repository inste
 | haproxy.image.registry | string | `"docker.io"` |  |
 | haproxy.image.repository | string | `"haproxy"` |  |
 | haproxy.image.tag | string | `"3.2-alpine"` |  |
+| haproxy.metrics.enabled | bool | `false` |  |
+| haproxy.metrics.podMonitor.annotations | object | `{}` |  |
+| haproxy.metrics.podMonitor.enabled | bool | `false` |  |
+| haproxy.metrics.podMonitor.honorLabels | bool | `false` |  |
+| haproxy.metrics.podMonitor.interval | string | `"30s"` |  |
+| haproxy.metrics.podMonitor.labels | object | `{}` |  |
+| haproxy.metrics.podMonitor.metricRelabelings | list | `[]` |  |
+| haproxy.metrics.podMonitor.relabelings | list | `[]` |  |
+| haproxy.metrics.podMonitor.scrapeTimeout | string | `""` |  |
 | haproxy.nodeSelector | string | `nil` |  |
 | haproxy.podAnnotations | object | `{}` |  |
 | haproxy.podDisruptionBudget.enabled | bool | `false` |  |

@@ -137,6 +137,26 @@ The exception is auth with the default user defined only in `auth.aclConfig`: th
 
 HAProxy listens on `*`, which is IPv4 only, so it is unreachable on IPv6-only clusters; `haproxy.config.listenIPv6: true` binds `::` with `v4v6`, which accepts both.
 
+### Metrics
+
+With `haproxy.metrics.enabled` the health frontend also answers `/metrics`, using the Prometheus exporter built into the official HAProxy image.
+The health port is not published through the service, so the PodMonitor (`haproxy.metrics.podMonitor`) scrapes the pods.
+The exporter reports every frontend, backend and server, about 1,250 series per pod with three nodes and three Sentinels; drop what you do not need with `haproxy.metrics.podMonitor.metricRelabelings`.
+
+Two series show whether a pod has a node to send writes to:
+
+* `haproxy_backend_active_servers{proxy="sentinel_master_<index>"}` is the number of Sentinels that currently name node `<index>` as the master.
+  A node gets writes only while this is at least a majority of `sentinel.replicas` and no other node has a majority, so `max by (pod) (haproxy_backend_active_servers{proxy=~"sentinel_master_.*"})` below the majority means the pod closes every new connection.
+* `haproxy_server_status{proxy="valkey_master", state="UP"}` is 1 for the node that passes the `role:master` check.
+  `haproxy_backend_active_servers{proxy="valkey_master"}` stays at 0: every server in that backend has weight 0, and the exporter counts only servers that can take load-balanced traffic.
+  For the same reason `haproxy_backend_status` and `haproxy_backend_downtime_seconds_total` report `valkey_master` as down all the time.
+
+Both are gauges, so a window shorter than the scrape interval is easy to miss.
+The counters keep it:
+
+* `haproxy_server_check_up_down_total{proxy=~"sentinel_master_.*"}` counts each time a Sentinel stopped naming a node or stopped answering its check in time; a failover adds one per Sentinel.
+* `haproxy_backend_downtime_seconds_total{proxy="sentinel_master_<index>"}` adds the seconds in which no Sentinel named node `<index>`. It only covers all Sentinels at once; losing just the majority does not count.
+
 ### Labels
 
 The HAProxy pods are labelled `app.kubernetes.io/name: valkey-haproxy`, not `valkey`.
