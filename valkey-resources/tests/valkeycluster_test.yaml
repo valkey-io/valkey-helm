@@ -177,7 +177,7 @@ tests:
         spec:
           shards: 3
           replicas: 1
-          image: "valkey/valkey:{{ .Chart.AppVersion }}"
+          image: "registry.example.com/{{ .Release.Name }}/valkey:9.0.0"
           networking:
             tls:
               certificates:
@@ -186,7 +186,7 @@ tests:
     asserts:
       - equal:
           path: spec.image
-          value: valkey/valkey:v0.10.0
+          value: registry.example.com/RELEASE-NAME/valkey:9.0.0
       - equal:
           path: spec.networking.tls.certificates.server.secretName
           value: RELEASE-NAME-tls
