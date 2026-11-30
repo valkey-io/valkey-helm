@@ -144,6 +144,50 @@ The operator falls back to its own default images (`--default-valkey-image`, `--
 
 `global.imagePullSecrets` is a list of Secret names or `{name: x}` maps. The names are appended to `spec.imagePullSecrets` after any in `cluster.spec` and are de-duplicated by name.
 
+### Lists as maps
+
+Helm replaces a list across values files instead of merging it, so overriding one entry means restating the whole list. These `cluster.spec` fields take either the CRD's list or a map in the same key. A map becomes a list sorted by key, so a values file can change one entry and leave the rest as they are.
+
+| Field | Map key | Entry |
+|---|---|---|
+| `containers` | container name | container spec |
+| `containers[].env` | variable name | a scalar becomes `{name, value}` with the value converted to a string; an object is merged with `name`. YAML 1.1 converts unquoted values first (`yes` becomes `"true"`, `0755` becomes `"493"`), so quote a value whose exact string matters |
+| `acl.users` | user name | user spec |
+| `imagePullSecrets` | Secret name | `{}` |
+| `scheduling.tolerations` | label, dropped | toleration |
+| `scheduling.topologySpreadConstraints` | label, dropped | constraint |
+| `networking.tls.clientAuth.ca` | label, dropped | `{secretName, key}` or `{configMapName}` |
+
+```yaml
+cluster:
+  spec:
+    containers:
+      sidecar:
+        image: busybox
+        env:
+          LOG_LEVEL: debug
+          RETRIES: 3
+    acl:
+      users:
+        alice:
+          permissions: "+@read"
+```
+
+An explicit `name` in an entry overrides the key. A `null` entry is skipped, so a later values file can remove an entry an earlier one set:
+
+```yaml
+cluster:
+  spec:
+    containers:
+      sidecar: null
+```
+
+The conversion runs after `cluster.additionalSpec` is merged over `cluster.spec`. Maps on both sides merge per entry. A list on one side replaces the other side, whatever it holds.
+
+These stay lists: `exporter.args`, `scheduling.zone.pinning.zones`, the deprecated `users`, and the `ports` and `volumeMounts` of a container.
+
+Kubernetes expands `$(VAR)` only from variables earlier in the list. A map sorts `env` by name, which can put a variable after one that references it. Use the list form for an `env` that has such a reference.
+
 ### Naming
 
 The ValkeyCluster is named after the release, or `fullnameOverride` when set. The operator prefixes what it creates with `valkey-`, so `helm install cache ...` gives the ValkeyCluster `cache`, the headless Service `valkey-cache` and pods `valkey-cache-<shard>-<node>-0`. The other objects this chart renders use the same name.
