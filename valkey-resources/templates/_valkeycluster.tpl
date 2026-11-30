@@ -22,6 +22,26 @@ through tpl and parsed as YAML, over the spec.
 {{- end }}
 
 {{/*
+Fields that take a list also take a map. Convert the maps to the CRD's list
+form. Runs after the merge, so maps from cluster.spec and additionalSpec
+combine entry by entry.
+*/}}
+{{- define "valkey-resources.spec.mapsToLists" -}}
+{{- $spec := .spec }}
+{{- include "valkey-resources.listOrMap" (dict "parent" $spec "path" (list "containers") "named" true) }}
+{{- range $container := ($spec.containers | default list) }}
+{{- if kindIs "map" $container }}
+{{- include "valkey-resources.listOrMap" (dict "parent" $container "path" (list "env") "named" true "scalarKey" "value") }}
+{{- end }}
+{{- end }}
+{{- include "valkey-resources.listOrMap" (dict "parent" $spec "path" (list "imagePullSecrets") "named" true) }}
+{{- include "valkey-resources.listOrMap" (dict "parent" $spec "path" (list "acl" "users") "named" true) }}
+{{- include "valkey-resources.listOrMap" (dict "parent" $spec "path" (list "scheduling" "tolerations")) }}
+{{- include "valkey-resources.listOrMap" (dict "parent" $spec "path" (list "scheduling" "topologySpreadConstraints")) }}
+{{- include "valkey-resources.listOrMap" (dict "parent" $spec "path" (list "networking" "tls" "clientAuth" "ca")) }}
+{{- end }}
+
+{{/*
 Pin the Valkey and exporter images so an operator upgrade does not change
 them. A non-empty image already in the spec, from cluster.spec or
 additionalSpec, wins.

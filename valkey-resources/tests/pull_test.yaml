@@ -15,7 +15,7 @@ tests:
     set:
       global.imagePullSecrets: [regcred]
       cluster.spec.imagePullSecrets:
-        - name: own
+        own: {}
     asserts:
       - equal:
           path: spec.imagePullSecrets
@@ -73,10 +73,10 @@ tests:
                   value: x
               imagePullPolicy: Always
 
-  - it: appends after the cluster's own containers
+  - it: appends after map-form containers
     set:
       cluster.spec.containers:
-        - name: sidecar
+        sidecar:
           image: busybox
       cluster.image.pullPolicy: Always
     asserts:
@@ -91,7 +91,7 @@ tests:
   - it: an explicit container pull policy wins
     set:
       cluster.spec.containers:
-        - name: server
+        server:
           imagePullPolicy: Never
       cluster.image.pullPolicy: Always
     asserts:
