@@ -4,6 +4,7 @@ templates:
   - templates/haproxy-deployment.yaml
   - templates/haproxy-service.yaml
   - templates/haproxy-pdb.yaml
+  - templates/haproxy-podmonitor.yaml
   - templates/secret.yaml
 set:
   replica.enabled: true
@@ -519,6 +520,85 @@ tests:
       - matchRegex:
           path: data["haproxy.cfg"]
           pattern: 'frontend health\n  bind :::8404 v4v6\n'
+
+  - it: should not serve metrics by default
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["haproxy.cfg"]
+          pattern: 'prometheus-exporter'
+
+  - it: should serve metrics on the health port when enabled
+    set:
+      haproxy.metrics.enabled: true
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["haproxy.cfg"]
+          pattern: 'frontend health\n  bind \*:8404\n  mode http\n  monitor-uri /healthz\n  option dontlog-normal\n  http-request use-service prometheus-exporter if \{ path /metrics \}\n'
+
+  # helm upgrade --reuse-values keeps the 1.0.0 chart's values, which have no
+  # haproxy.metrics.
+  - it: should serve no metrics and create no PodMonitor when haproxy.metrics is missing
+    set:
+      haproxy.metrics: null
+    asserts:
+      - notMatchRegex:
+          path: data["haproxy.cfg"]
+          pattern: 'prometheus-exporter'
+        template: templates/haproxy-configmap.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/haproxy-podmonitor.yaml
+
+  - it: should not create a PodMonitor by default
+    template: templates/haproxy-podmonitor.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should not create a PodMonitor while the metrics are off
+    set:
+      haproxy.metrics.podMonitor.enabled: true
+    template: templates/haproxy-podmonitor.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should scrape the health port of the HAProxy pods
+    set:
+      haproxy.metrics.enabled: true
+      haproxy.metrics.podMonitor.enabled: true
+      haproxy.metrics.podMonitor.labels:
+        release: kube-prometheus-stack
+      haproxy.metrics.podMonitor.scrapeTimeout: 10s
+    template: templates/haproxy-podmonitor.yaml
+    asserts:
+      - isKind:
+          of: PodMonitor
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-valkey-haproxy
+      - equal:
+          path: metadata.labels.release
+          value: kube-prometheus-stack
+      - equal:
+          path: spec.podMetricsEndpoints[0]
+          value:
+            port: health
+            path: /metrics
+            interval: 30s
+            scrapeTimeout: 10s
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: valkey-haproxy
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/component: haproxy
+      - equal:
+          path: spec.namespaceSelector.matchNames
+          value:
+            - NAMESPACE
 
   - it: should point the kubernetes probes at the monitor endpoint
     template: templates/haproxy-deployment.yaml

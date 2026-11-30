@@ -55,6 +55,9 @@ data:
       mode http
       monitor-uri /healthz
       option dontlog-normal
+      {{- if (.Values.haproxy.metrics | default dict).enabled }}
+      http-request use-service prometheus-exporter if { path /metrics }
+      {{- end }}
 
     # A node receives traffic only while it answers "role:master" and a
     # majority of the Sentinels name it as the master. role:master alone is not

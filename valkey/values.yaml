@@ -608,6 +608,35 @@ haproxy:
       # the largest value HAProxy accepts.
       tunnel: 24d
 
+  # Metrics from HAProxy's built-in Prometheus exporter, served at /metrics
+  # on haproxy.config.healthPort. They show which Valkey nodes pass the
+  # role:master check and, per sentinel_master_<index> backend, how many
+  # Sentinels name that node as the master, which is what decides where
+  # writes go. Not published through the service.
+  metrics:
+    # Serve /metrics on the health port
+    enabled: false
+    # PodMonitor resource for the Prometheus Operator, scraping the HAProxy
+    # pods' health port. Needs haproxy.metrics.enabled.
+    podMonitor:
+      # Enable the PodMonitor
+      enabled: false
+      # Labels for the PodMonitor, e.g. the labels a Prometheus
+      # podMonitorSelector matches on (release: kube-prometheus-stack)
+      labels: {}
+      # Annotations for the PodMonitor
+      annotations: {}
+      # How often Prometheus scrapes the pods
+      interval: 30s
+      # Time limit for each scrape
+      scrapeTimeout: ""
+      # Relabeling rules applied before scraping
+      relabelings: []
+      # Relabeling rules applied before ingestion
+      metricRelabelings: []
+      # Keep the labels of the scraped metrics on conflict
+      honorLabels: false
+
   tls:
     # With tls.enabled, HAProxy forwards the encrypted stream untouched and the
     # client completes the handshake with the Valkey node itself, so clients
