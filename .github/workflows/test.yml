@@ -20,6 +20,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  sentinel-startup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.15.3
+      - name: Test rendered Sentinel startup deadlines
+        run: python3 -m unittest discover -s valkey/tests/runtime -v
+
   template:
     runs-on: ubuntu-latest
     strategy:

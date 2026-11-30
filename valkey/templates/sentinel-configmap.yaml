@@ -79,18 +79,32 @@ data:
     # it does not show up in the process list of the pod. timeout bounds the
     # whole call, as -t bounds only the connect: a peer that accepts and never
     # answers would otherwise hold the startup forever.
+    # Discovery calls share the startup deadline; the orphan watcher keeps
+    # the normal per-call bound after discovery has finished.
+    cli_timeout() {
+      remaining=5
+      if [ -n "${DISCOVERY_DEADLINE:-}" ]; then
+        remaining=$((DISCOVERY_DEADLINE - $(date +%s)))
+        [ "$remaining" -gt 0 ] || return 1
+        [ "$remaining" -le 5 ] || remaining=5
+      fi
+      printf '%s' "$remaining"
+    }
+
     sentinel_cli() {
+      call_timeout=$(cli_timeout) || return 1
       REDISCLI_AUTH="$SENTINEL_PASSWORD" \
-      timeout 5 valkey-cli {{ include "valkey.sentinel.cliTlsFlags" . }} \
+      timeout "$call_timeout" valkey-cli {{ include "valkey.sentinel.cliTlsFlags" . }} \
         --user sentinel \
         -t 2 -p "{{ $sentinelPort }}" "$@"
     }
 
     valkey_cli() {
+      call_timeout=$(cli_timeout) || return 1
       {{- if .Values.auth.enabled }}
       REDISCLI_AUTH="$MONITOR_PASSWORD" \
       {{- end }}
-      timeout 5 valkey-cli {{ include "valkey.sentinel.cliTlsFlags" . }} \
+      timeout "$call_timeout" valkey-cli {{ include "valkey.sentinel.cliTlsFlags" . }} \
         {{- if .Values.auth.enabled }}
         --user "{{ $monitorUser }}" \
         {{- end }}
@@ -137,17 +151,20 @@ data:
       return 1
     }
 
-    # Give the Valkey StatefulSet time to start during a fresh installation.
-    WAITED=0
+    # Network calls consume the discovery budget too, not only the sleeps.
+    STARTED_AT=$(date +%s)
+    DISCOVERY_DEADLINE=$((STARTED_AT + {{ .Values.sentinel.startupTimeoutSeconds }}))
     DISCOVERED=""
-    while [ "$WAITED" -lt "{{ .Values.sentinel.startupTimeoutSeconds }}" ]; do
+    while [ "$(date +%s)" -lt "$DISCOVERY_DEADLINE" ]; do
       DISCOVERED=$(master_from_peers || master_from_valkey_nodes || true)
       if [ -n "$DISCOVERED" ]; then
         break
       fi
+      [ "$(date +%s)" -lt "$DISCOVERY_DEADLINE" ] || break
       sleep 1
-      WAITED=$((WAITED + 1))
     done
+    WAITED=$(($(date +%s) - STARTED_AT))
+    unset DISCOVERY_DEADLINE
 
     MASTER_HOST="$DEFAULT_MASTER_HOST"
     DISCOVERED_HOST=$(echo "$DISCOVERED" | sed -n 1p)

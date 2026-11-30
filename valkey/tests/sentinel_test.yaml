@@ -892,11 +892,11 @@ tests:
         template: templates/init_config.yaml
       - matchRegex:
           path: data["sentinel-start.sh"]
-          pattern: 'timeout 5 valkey-cli\s+\\\n\s+--user "default" \\\n\s+-t 2 -p "6379"'
+          pattern: 'timeout "\$call_timeout" valkey-cli\s+\\\n\s+--user "default" \\\n\s+-t 2 -p "6379"'
         template: templates/sentinel-configmap.yaml
       - matchRegex:
           path: data["sentinel-start.sh"]
-          pattern: 'REDISCLI_AUTH="\$SENTINEL_PASSWORD" \\\n\s+timeout 5 valkey-cli'
+          pattern: 'REDISCLI_AUTH="\$SENTINEL_PASSWORD" \\\n\s+timeout "\$call_timeout" valkey-cli'
         template: templates/sentinel-configmap.yaml
 
   - it: should bound the startup query to Valkey nodes without auth

@@ -94,6 +94,9 @@ A node that is running outranks the record, both because a pod that was down acr
 Only when nothing answers does the record decide, which is what puts nodes on the network for the Sentinels to find.
 A pod with neither a Sentinel, nor a running node, nor a record waits up to `sentinel.initialTopologyWaitSeconds` for one of them and then refuses to start rather than guess.
 That wait is what a first install spends: the Sentinels bootstrap a master once their own `sentinel.startupTimeoutSeconds` expires, and the pod is simply there to be told, so the chart refuses to render unless the wait is at least 30 seconds above it.
+Sentinel discovery uses a shared wall-clock deadline: both network calls and polling sleeps consume the budget, and no call may wait past the remaining time. After discovery, the orphan watcher uses the normal five-second per-call timeout.
+
+The rendered entrypoint's deadline and master selection have Docker runtime tests, including unresponsive peers and orphan repair after discovery ends. Run `python3 -m unittest discover -s valkey/tests/runtime -v` from the repository root with Helm and Docker available; the pinned Valkey test image is pulled if absent.
 
 The record is read from the config file Valkey rewrites when Sentinel changes a pod's role, so it needs no credentials.
 Valkey rewrites that file by writing a temporary file and renaming it over the old one (`rewriteConfigOverwriteFile` in `src/config.c`), so a check always sees a complete config, either the old or the new one, and never a partial file.
