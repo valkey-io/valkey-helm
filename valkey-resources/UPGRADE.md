@@ -8,7 +8,7 @@
 
 **Who is affected:**
 
-- Releases with `usersSecret.create: true` and `cluster.spec.acl.users`. The chart adds `password.secret.name: <fullname>-users`, the Secret the operator already read, so the generated ACL does not change. The render fails if one of those users reads a key that `usersSecret.passwords` does not have.
+- Releases with `usersSecret.create: true` and `cluster.spec.acl.users`. With the default `usersSecret.name`, the chart adds `password.secret.name: <fullname>-users`, the Secret the operator already read, so the generated ACL does not change. With a custom `usersSecret.name`, 0.6.0 left these users reading `<fullname>-users`, which the chart did not create, and 0.7.0 points them at `usersSecret.name` instead. To keep reading `<fullname>-users`, set `password.secret.name` to it on those users before upgrading. The render fails if one of those users reads a key that `usersSecret.passwords` does not have.
 - Releases whose `cluster.spec.acl.users` relied on a `<fullname>-users` Secret created outside the chart. Add `password.secret.name` to each such user.
 - Releases with the deprecated `cluster.spec.users` that relied on the default Secret. Operator v0.10.0 rejects any change to a stored `users` list, so the chart cannot add the name. The cluster reports `Degraded` with reason `UsersACLUnresolved` until you move the users to `cluster.spec.acl.users`, with `password.secret.name` set, in the same upgrade that removes `cluster.spec.users`.
 
