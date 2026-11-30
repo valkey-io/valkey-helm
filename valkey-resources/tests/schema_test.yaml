@@ -99,3 +99,47 @@ tests:
     asserts:
       - notExists:
           path: spec.persistence
+
+  - it: accepts the v0.10.0 probes and system users fields
+    set:
+      cluster.spec.probes:
+        liveness:
+          mode: Disabled
+        readiness:
+          periodSeconds: 7
+          failureThreshold: 4
+        startup:
+          initialDelaySeconds: 0
+          timeoutSeconds: 3600
+      cluster.spec.acl.systemUsers.passwordRotation.intervalDays: 30
+    asserts:
+      - equal:
+          path: spec.probes.liveness.mode
+          value: Disabled
+      - equal:
+          path: spec.probes.readiness.periodSeconds
+          value: 7
+      - equal:
+          path: spec.acl.systemUsers.passwordRotation.intervalDays
+          value: 30
+
+  - it: rejects an unknown key under probes
+    set:
+      cluster.spec.probes.liveness.initialDelaySeconds: 5
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional propert.*'initialDelaySeconds'"
+
+  - it: rejects a liveness mode outside the CRD enum
+    set:
+      cluster.spec.probes.liveness.mode: Never
+    asserts:
+      - failedTemplate:
+          errorPattern: "mode"
+
+  - it: rejects a rotation interval below the CRD minimum
+    set:
+      cluster.spec.acl.systemUsers.passwordRotation.intervalDays: 0
+    asserts:
+      - failedTemplate:
+          errorPattern: "intervalDays"

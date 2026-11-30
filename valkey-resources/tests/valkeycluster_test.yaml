@@ -177,7 +177,7 @@ tests:
         spec:
           shards: 3
           replicas: 1
-          image: "valkey/valkey:{{ .Chart.AppVersion }}"
+          image: "registry.example.com/{{ .Release.Name }}/valkey:9.0.0"
           networking:
             tls:
               certificates:
@@ -186,7 +186,7 @@ tests:
     asserts:
       - equal:
           path: spec.image
-          value: valkey/valkey:v0.9.0
+          value: registry.example.com/RELEASE-NAME/valkey:9.0.0
       - equal:
           path: spec.networking.tls.certificates.server.secretName
           value: RELEASE-NAME-tls
@@ -689,6 +689,144 @@ tests:
     asserts:
       - failedTemplate:
           errorMessage: 'cluster.spec.users "bob" reads password key "bob", but usersSecret.passwords has no entry for it'
+
+  - it: names the chart Secret on acl.users without one
+    set:
+      fullnameOverride: mt
+      usersSecret:
+        create: true
+        passwords:
+          alice: pw
+          bob: pw2
+      cluster.spec.acl.users:
+        - name: alice
+        - name: bob
+          password:
+            type: Secret
+            secret:
+              keys: [bob]
+    asserts:
+      - equal:
+          path: spec.acl.users[0].password
+          value:
+            secret:
+              name: mt-users
+      - equal:
+          path: spec.acl.users[1].password
+          value:
+            type: Secret
+            secret:
+              name: mt-users
+              keys: [bob]
+
+  - it: names a renamed usersSecret on acl.users
+    release:
+      name: rel
+    set:
+      usersSecret:
+        create: true
+        name: "{{ .Release.Name }}-pw"
+        passwords:
+          alice: pw
+      cluster.spec.acl.users:
+        - name: alice
+    asserts:
+      - equal:
+          path: spec.acl.users[0].password.secret.name
+          value: rel-pw
+
+  - it: fails when an acl.users entry has no password
+    set:
+      usersSecret:
+        create: true
+        passwords:
+          alice: pw
+      cluster.spec.acl.users:
+        - name: alice
+        - name: bob
+    asserts:
+      - failedTemplate:
+          errorMessage: 'cluster.spec.acl.users "bob" reads password key "bob", but usersSecret.passwords has no entry for it'
+
+  - it: checks every key an acl.users entry lists in the chart Secret
+    set:
+      fullnameOverride: mt
+      usersSecret:
+        create: true
+        passwords:
+          alice: pw
+      cluster.spec.acl.users:
+        - name: alice
+          password:
+            secret:
+              name: mt-users
+              keys: [alice, alice-next]
+    asserts:
+      - failedTemplate:
+          errorMessage: 'cluster.spec.acl.users "alice" reads password key "alice-next", but usersSecret.passwords has no entry for it'
+
+  - it: skips disabled acl.users, other password types and users of another Secret
+    set:
+      usersSecret:
+        create: true
+        passwords:
+          alice: pw
+      cluster.spec.acl.users:
+        - name: alice
+        - name: parked
+          state: Disabled
+        - name: guest
+          password:
+            type: Any
+        - name: certonly
+          password:
+            type: Disabled
+        - name: ops
+          password:
+            secret:
+              name: ops-passwords
+    asserts:
+      - lengthEqual:
+          path: spec.acl.users
+          count: 5
+      - notExists:
+          path: spec.acl.users[1].password
+      - equal:
+          path: spec.acl.users[2].password
+          value:
+            type: Any
+      - equal:
+          path: spec.acl.users[3].password
+          value:
+            type: Disabled
+      - equal:
+          path: spec.acl.users[4].password.secret
+          value:
+            name: ops-passwords
+
+  - it: leaves acl.users alone when the chart does not create the Secret
+    set:
+      cluster.spec.acl.users:
+        - name: bob
+    asserts:
+      - equal:
+          path: spec.acl.users
+          value:
+            - name: bob
+
+  - it: names the chart Secret on acl.users from additionalSpec
+    set:
+      fullnameOverride: mt
+      usersSecret:
+        create: true
+        passwords:
+          alice: pw
+      cluster.additionalSpec.acl.users:
+        - name: alice
+    asserts:
+      - equal:
+          path: spec.acl.users[0].password.secret.name
+          value: mt-users
 
   - it: checks serviceAccountName from additionalSpec
     set:

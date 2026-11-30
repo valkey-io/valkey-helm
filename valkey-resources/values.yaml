@@ -62,13 +62,12 @@ cluster:
   # listed below, commented out, with its description. values.schema.json
   # follows the CRD and rejects unknown fields here; put fields this chart
   # does not know about in cluster.additionalSpec.
-  # Tested against operator appVersion (v0.9.0): scheduling under spec.scheduling,
+  # Tested against operator appVersion (v0.10.0): scheduling under spec.scheduling,
   # PDB as {mode: ...}, node.spread.shard|primaries|pods. See CHANGELOG.md.
   # String values are rendered via tpl, so free-form string fields may use Helm
   # templates. Helm validates values against the schema before tpl runs, so an
   # enum, integer or boolean field cannot hold a template: set it through
   # cluster.additionalSpecString instead. Example:
-  #   image: "valkey/valkey:{{ .Chart.AppVersion }}"
   #   networking.tls.certificates.server.secretName: "{{ .Release.Name }}-tls"
   # API: https://github.com/valkey-io/valkey-operator/blob/main/docs/valkeycluster.md
   spec:
@@ -126,7 +125,7 @@ cluster:
     #   # Enable or disable the sidecar. Enabled when unset.
     #   enabled: true
     #   # Override the default exporter image.
-    #   image: oliver006/redis_exporter:v1.67.0
+    #   image: oliver006/redis_exporter:v1.88.0
     #   # Additional command-line arguments for the exporter container.
     #   args:
     #     - --include-system-metrics
@@ -205,10 +204,12 @@ cluster:
     #       # How the user authenticates: Secret, Any or Disabled.
     #       password:
     #         type: Secret
-    #         # Secret holding the passwords. Defaults to the Secret
-    #         # <ValkeyCluster name>-users, with the username as the key.
+    #         # Secret holding the passwords, with the username as the key
+    #         # unless keys is set.
     #         secret:
-    #           # Name of the Secret.
+    #           # Name of the Secret. Required for an enabled user whose type
+    #           # is Secret. With usersSecret.create, the chart sets it to its
+    #           # own Secret on users that do not set it.
     #           name: my-users
     #           # Keys in the Secret that hold passwords. Valkey supports
     #           # several per user, for rotation. Defaults to the username.
@@ -237,6 +238,15 @@ cluster:
     #         # Channel patterns. Maps to &pattern.
     #         patterns:
     #           - "news:*"
+    #   # The operator's internal users (_operator, _replication, _exporter).
+    #   systemUsers:
+    #     # Rotates the passwords the operator generates for its internal
+    #     # users. Unset leaves those passwords unchanged.
+    #     passwordRotation:
+    #       # Days a password stays current before the operator generates the
+    #       # next one. The first rotation happens one interval after rotation
+    #       # is turned on. 1 to 3650, default 30.
+    #       intervalDays: 30
 
     # Pod placement.
     # scheduling:
@@ -367,6 +377,31 @@ cluster:
     #   runAsUser: 1000
     #   runAsGroup: 1000
 
+    # Probes of the server container. Each field set replaces one default;
+    # unset fields keep the operator's values. Changing them rolls the pods.
+    # probes:
+    #   startup:
+    #     initialDelaySeconds: 5
+    #     periodSeconds: 5
+    #     # Seconds the check script may take, 1 to 3600. The probe's own
+    #     # timeout is one second higher. Same for liveness and readiness.
+    #     timeoutSeconds: 4
+    #     # Unset covers 100s, or 400s without persistence, and is at least 3:
+    #     # 20 or 80 at the default period.
+    #     failureThreshold: 20
+    #   liveness:
+    #     # BuiltIn (default) or Disabled. Disabled removes the liveness probe
+    #     # and cannot be set together with the timing fields below.
+    #     mode: BuiltIn
+    #     periodSeconds: 5
+    #     timeoutSeconds: 4
+    #     failureThreshold: 5
+    #   readiness:
+    #     periodSeconds: 5
+    #     timeoutSeconds: 1
+    #     successThreshold: 1
+    #     failureThreshold: 5
+
     # The operator-managed PodDisruptionBudget. The operator applies the
     # Cluster mode when this is unset.
     # podDisruptionBudget:
@@ -482,24 +517,25 @@ serviceAccount:
   labels: {}
   # Whether to automount the service account token
   automount: false
-# Secret holding ACL user passwords, in the form the operator reads by default.
-# The operator looks for Secret "<ValkeyCluster name>-users" unless
-# a user names another Secret; the data key defaults to the
-# username. To use a Secret you manage yourself, leave create: false and set
-# cluster.spec.acl.users[].password.secret.name (see examples/users-acl.yaml).
-# The chart only points users at this Secret, and checks passwords against it,
-# for the deprecated cluster.spec.users.
+# Secret holding ACL user passwords, keyed by username. Operator v0.10.0
+# requires every enabled user whose password type is Secret to name its Secret,
+# so with create: true the chart sets cluster.spec.acl.users[].password.secret.name
+# to this Secret on each such user that names none, and checks that every key
+# those users read is in passwords. To use a Secret you manage yourself, leave
+# create: false and set password.secret.name on each user (see
+# examples/users-acl.yaml).
 usersSecret:
   create: false
   # Defaults to "<fullname>-users" and may use templates. When set, users in
-  # cluster.spec.users without passwordSecret.name are pointed at this Secret.
+  # the deprecated cluster.spec.users without passwordSecret.name are also
+  # pointed at this Secret.
   name: ""
   annotations: {}
   # username -> password. Each key becomes a Secret data key. Values must be
   # strings: quote anything YAML would read as a number or boolean. Every user
-  # in cluster.spec.users that reads this Secret must have an entry (or one per
-  # passwordSecret.keys entry); the render fails otherwise. Keep real passwords
-  # out of committed values files.
+  # in cluster.spec.acl.users or cluster.spec.users that reads this Secret must
+  # have an entry (or one per keys entry); the render fails otherwise. Keep real
+  # passwords out of committed values files.
   passwords: {}
 
 # Extra Kubernetes objects rendered with the release (for example a ConfigMap
