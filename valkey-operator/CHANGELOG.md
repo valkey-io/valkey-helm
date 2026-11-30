@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- New `rbac.namespaced` value, default `false`. When `true`, the chart binds the manager ClusterRole with a RoleBinding in each namespace in `manager.watchNamespaces` and omits the manager ClusterRoleBinding, so the operator has its manager permissions only in the namespaces it watches. It requires a non-empty `manager.watchNamespaces`, and each of those namespaces must exist before install or upgrade. See [Namespace-scoped RBAC](README.md#namespace-scoped-rbac).
+
 ## 0.10.0
 
 - Valkey Operator version defaults to v0.10.0. See the [v0.10.0 release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0) for the upstream changes.
