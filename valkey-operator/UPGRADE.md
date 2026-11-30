@@ -20,12 +20,14 @@ If the release sets `image.tag`, a plain `helm upgrade` keeps the stored value. 
 Then upgrade the chart:
 
 ```console
-helm upgrade <release-name> valkey/valkey-operator --version 0.10.0
+helm upgrade <release-name> valkey/valkey-operator --version 0.10.0 -n <namespace>
 ```
 
 If the CRDs are applied after the chart upgrade, restart the operator Deployment afterwards. An operator that was running when the CRDs changed keeps updating ValkeyNodes in a loop until it restarts.
 
 The chart's ClusterRole now grants `get` and `patch` on `pods/status`, for the readiness gate the operator sets on each Valkey pod once it has its shard's data. If you replace the chart's ClusterRole with your own, add both verbs, or the upgrade roll stops at the first pod.
+
+The API server now rejects a new or changed `spec.replicas` or `spec.users`. A cluster that already stores them keeps running. To change its replica count or users, first remove `spec.replicas` in the same update that sets `spec.replicasPerShard` to the stored count, and `spec.users` in the same update that lists every user under `spec.acl.users`.
 
 The upgrade rolls every ValkeyCluster once, one node at a time, and renames the operator-managed Secrets from `internal-<cluster>-*` to `valkey-<cluster>-*`. A shard with no replica and no persistence loses its data in that roll. See the [release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0) for details.
 
