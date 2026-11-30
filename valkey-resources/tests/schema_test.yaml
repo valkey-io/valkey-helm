@@ -122,3 +122,10 @@ tests:
       - equal:
           path: spec.image
           value: valkey/valkey:9.0.0
+
+  - it: rejects an unknown image pull policy
+    set:
+      cluster.image.pullPolicy: Sometimes
+    asserts:
+      - failedTemplate:
+          errorPattern: "pullPolicy"
