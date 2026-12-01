@@ -27,7 +27,7 @@ annotations:
   # Default images; keep in sync with appVersion and the image tags in values.yaml.
   artifacthub.io/images: |
     - name: valkey
-      image: docker.io/valkey/valkey:9.1.3
+      image: docker.io/valkey/valkey:9.2.1
     - name: haproxy
       image: docker.io/haproxy:3.2-alpine
     - name: redis-exporter
@@ -36,17 +36,9 @@ annotations:
     - name: Upgrading from 0.x
       url: https://github.com/valkey-io/valkey-helm/blob/main/valkey/UPGRADE.md
   artifacthub.io/changes: |
-    - kind: added
-      description: Valkey Sentinel for automatic failover, with coordinated failover on graceful shutdown (requires Valkey 9.0 or later)
-    - kind: added
-      description: Optional HAProxy front-end that routes clients to the master named by a Sentinel majority
-    - kind: added
-      description: tls.volume accepts any volume source for the TLS files
     - kind: changed
-      description: Readiness probe enabled by default
-    - kind: changed
-      description: Standalone deploymentStrategy defaults to Recreate
-    - kind: changed
-      description: "Breaking: persistence, extraConfig, extraEnv, extraVolumes/extraVolumeMounts, metrics labels/annotations and networkPolicy reworked; replica.replicas counts all pods. Removed keys are refused at render. See UPGRADE.md"
-    - kind: security
-      description: Metrics exporter hardened by default (restricted Pod Security Standard)
+      description: Default Valkey image updated to 9.2.1
+    - kind: added
+      description: haproxy.config.listenIPv6 makes HAProxy listen on IPv6 as well as IPv4, for IPv6-only clusters
+    - kind: added
+      description: trafficDistribution setting for the HAProxy and read Services (haproxy.service.trafficDistribution, replica.service.trafficDistribution)
