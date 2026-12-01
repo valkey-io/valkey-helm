@@ -10,6 +10,12 @@ on:
       - 'valkey-operator/Chart.yaml'
       - 'valkey-resources/Chart.yaml'
 
+# chart-releaser updates index.yaml on gh-pages from a checkout taken at the start
+# of the run, so two overlapping runs make the later push fail. Queue runs instead.
+concurrency:
+  group: release-charts
+  cancel-in-progress: false
+
 jobs:
   check-version-change:
     runs-on: ubuntu-latest
