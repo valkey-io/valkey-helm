@@ -2,7 +2,7 @@ apiVersion: v2
 name: valkey
 description: Valkey, an open source, high-performance in-memory datastore
 type: application
-version: 1.0.1
+version: 1.1.0
 appVersion: "9.2.1"
 home: https://valkey.io/valkey-helm/
 sources:
