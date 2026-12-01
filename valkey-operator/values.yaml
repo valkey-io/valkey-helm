@@ -252,9 +252,11 @@ metrics:
     interval: ""
     # Scrape timeout (defaults to the Prometheus global timeout when empty)
     scrapeTimeout: ""
-    # HTTP scheme used for scraping. When empty: https if metrics.secure is true,
-    # otherwise Prometheus defaults to http. Cannot be "http" when metrics.secure
-    # is true (would send scrape credentials over cleartext).
+    # HTTP scheme used for scraping. When empty, the chart sets https if
+    # metrics.secure is true and http otherwise. http is rejected when
+    # metrics.secure is true (would send scrape credentials over cleartext).
+    # https is rejected when metrics.secure is false (the Service exposes
+    # the http port).
     scheme: ""
     # When metrics.secure is true: auth for the protected /metrics endpoint.
     # Precedence: authorization > bearerTokenSecret > bearerTokenFile.
@@ -266,6 +268,7 @@ metrics:
     # Optional SecretKeySelector (name/key/optional) instead of bearerTokenFile.
     bearerTokenSecret: {}
     # Optional Prometheus Operator authorization block (wins over bearer* fields).
+    # Requires Prometheus Operator 0.50.0 or newer.
     authorization: {}
     # When metrics.secure is true and tlsConfig is empty, set
     # tlsConfig.insecureSkipVerify so scrapers accept the operator's self-signed

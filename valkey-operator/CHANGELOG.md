@@ -7,8 +7,8 @@
 - Align ServiceMonitor endpoint port name and scrape scheme with `metrics.secure`.
   When secure metrics are enabled the metrics Service exposes port `https`, but
   the ServiceMonitor previously always targeted port `http`, so scrapes failed.
-  Defaults `scheme: https` when `metrics.secure` is true and
-  `serviceMonitor.scheme` is unset.
+  When `serviceMonitor.scheme` is unset, the chart sets `scheme: https` or
+  `scheme: http` from `metrics.secure`.
 
 ### Added
 
@@ -25,6 +25,9 @@
   skip-verify, and bearer token rendering.
 - Template fails if `metrics.secure` is true and `serviceMonitor.scheme` is
   `http` (prevents sending scrape credentials over cleartext).
+- Template fails if `metrics.secure` is false and `serviceMonitor.scheme` is
+  `https` (the metrics Service exposes port `http`).
+- `metrics.serviceMonitor.authorization` needs Prometheus Operator 0.50.0 or newer.
 
 ## 0.10.1
 

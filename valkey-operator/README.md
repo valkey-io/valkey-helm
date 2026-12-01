@@ -76,10 +76,10 @@ See [values.yaml](values.yaml) for the full list of configurable parameters.
 | `metrics.serviceMonitor.annotations` | Annotations for the ServiceMonitor | `{}` |
 | `metrics.serviceMonitor.interval` | Scrape interval | `""` |
 | `metrics.serviceMonitor.scrapeTimeout` | Scrape timeout | `""` |
-| `metrics.serviceMonitor.scheme` | Scrape scheme. Empty: `https` when `metrics.secure` is true, else Prometheus default (`http`). `http` is rejected when `metrics.secure` is true | `""` |
+| `metrics.serviceMonitor.scheme` | Scrape scheme. Empty follows `metrics.secure` (`https` or `http`). `http` is rejected when `metrics.secure` is true. `https` is rejected when `metrics.secure` is false | `""` |
 | `metrics.serviceMonitor.bearerTokenFile` | When `metrics.secure` is true and `authorization` / `bearerTokenSecret` are unset, path to the scrape token (default: scraper SA token). Empty disables this field | SA token path |
 | `metrics.serviceMonitor.bearerTokenSecret` | Optional SecretKeySelector for the scrape token (wins over `bearerTokenFile`) | `{}` |
-| `metrics.serviceMonitor.authorization` | Optional Prometheus Operator `authorization` block (wins over bearer fields) | `{}` |
+| `metrics.serviceMonitor.authorization` | Optional Prometheus Operator `authorization` block (wins over bearer fields). Requires Prometheus Operator 0.50.0 or newer | `{}` |
 | `metrics.serviceMonitor.insecureSkipVerify` | When `metrics.secure` is true and `tlsConfig` is empty, set `tlsConfig.insecureSkipVerify` for the self-signed metrics cert (opt-in) | `false` |
 | `metrics.serviceMonitor.tlsConfig` | Full scrape TLS config; when set, overrides `insecureSkipVerify` | `{}` |
 | `metrics.serviceMonitor.honorLabels` | Keep labels from the scraped target on collision | `false` |
@@ -205,25 +205,29 @@ Set `metrics.serviceMonitor.enabled: true` to create a Prometheus Operator Servi
 for the operator metrics Service. The endpoint **port name** always matches the metrics
 Service: `http` when `metrics.secure` is `false`, `https` when it is `true`.
 
+When `serviceMonitor.scheme` is empty, the chart sets `scheme: https` if
+`metrics.secure` is true and `scheme: http` if it is false. The render fails
+when the scheme does not match that port: `http` while metrics are secure
+would send scrape credentials in cleartext, and `https` while metrics are
+not secure targets TLS at the `http` port.
+
 When `metrics.secure` is `true`:
 
-- If `serviceMonitor.scheme` is empty, the chart sets `scheme: https`.
-  Setting `scheme: http` with secure metrics **fails template render** (would
-  send scrape credentials over cleartext).
-- The endpoint authenticates with the **scraper's ServiceAccount token** by
-  default (`bearerTokenFile` under the Prometheus pod). That SA must be bound
-  to `metrics-reader` or scrapes return **401**. Override with
+- The endpoint authenticates with the scraper's ServiceAccount token by
+  default (`bearerTokenFile` under the Prometheus pod). That ServiceAccount
+  must be bound to `metrics-reader` or scrapes return 401. Override with
   `serviceMonitor.authorization` or `serviceMonitor.bearerTokenSecret`.
-- The operator's metrics cert is self-signed by default. Scrapes will fail TLS
+  `authorization` needs Prometheus Operator 0.50.0 or newer.
+  `bearerTokenFile` and `bearerTokenSecret` work on older releases.
+- The operator's metrics cert is self-signed by default. Scrapes fail TLS
   verification until you either:
   - set `serviceMonitor.insecureSkipVerify: true` (opt-in; injects
     `tlsConfig.insecureSkipVerify`), or
-  - set `serviceMonitor.tlsConfig` yourself (e.g. a CA). Explicit `tlsConfig` wins
-    over `insecureSkipVerify`.
+  - set `serviceMonitor.tlsConfig` yourself (for example a CA). Explicit
+    `tlsConfig` wins over `insecureSkipVerify`.
 
-  Defaulting skip-verify to true would make “secure” also mean “do not verify
-  the server cert.” That stays opt-in; see the example below for the common
-  self-signed case.
+Leaving skip-verify off by default keeps a secure scrape from accepting any
+server cert. The example below turns it on for the self-signed metrics cert.
 
 Example with secure metrics, reader binding, and self-signed cert skip-verify:
 

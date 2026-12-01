@@ -31,6 +31,9 @@ tests:
       - equal:
           path: spec.endpoints[0].port
           value: http
+      - equal:
+          path: spec.endpoints[0].scheme
+          value: http
 
   - it: should default the namespace to the release namespace
     set:
@@ -139,6 +142,15 @@ tests:
       - failedTemplate:
           errorMessage: "metrics.serviceMonitor.scheme cannot be http when metrics.secure is true (would send scrape credentials over cleartext)"
 
+  - it: should fail when metrics are not secure and scheme is https
+    set:
+      metrics.secure: false
+      metrics.serviceMonitor.enabled: true
+      metrics.serviceMonitor.scheme: https
+    asserts:
+      - failedTemplate:
+          errorMessage: "metrics.serviceMonitor.scheme cannot be https when metrics.secure is false (the metrics Service exposes the http port)"
+
   - it: should honor an explicit non-http scheme when secure
     set:
       metrics.secure: true
@@ -208,7 +220,8 @@ tests:
       - equal:
           path: spec.endpoints[0].port
           value: http
-      - isNull:
+      - equal:
           path: spec.endpoints[0].scheme
+          value: http
       - isNull:
           path: spec.endpoints[0].bearerTokenFile

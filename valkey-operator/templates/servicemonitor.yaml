@@ -1,6 +1,8 @@
 {{- if and .Values.metrics.enabled .Values.metrics.serviceMonitor.enabled }}
 {{- if and .Values.metrics.secure (eq (lower (.Values.metrics.serviceMonitor.scheme | default "")) "http") }}
 {{- fail "metrics.serviceMonitor.scheme cannot be http when metrics.secure is true (would send scrape credentials over cleartext)" }}
+{{- else if and (not .Values.metrics.secure) (eq (lower (.Values.metrics.serviceMonitor.scheme | default "")) "https") }}
+{{- fail "metrics.serviceMonitor.scheme cannot be https when metrics.secure is false (the metrics Service exposes the http port)" }}
 {{- end }}
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
@@ -29,8 +31,8 @@ spec:
     {{- end }}
     {{- if .Values.metrics.serviceMonitor.scheme }}
     scheme: {{ .Values.metrics.serviceMonitor.scheme }}
-    {{- else if .Values.metrics.secure }}
-    scheme: https
+    {{- else }}
+    scheme: {{ if .Values.metrics.secure }}https{{ else }}http{{ end }}
     {{- end }}
     {{- if .Values.metrics.secure }}
     {{- /* Secure metrics require a metrics-reader token (401 without it). Only with HTTPS. */}}
