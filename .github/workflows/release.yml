@@ -12,9 +12,12 @@ on:
 
 # chart-releaser updates index.yaml on gh-pages from a checkout taken at the start
 # of the run, so two overlapping runs make the later push fail. Queue runs instead.
+# queue: max keeps every pending run; the default replaces a pending run with the
+# next one, which can skip a version bump.
 concurrency:
   group: release-charts
   cancel-in-progress: false
+  queue: max
 
 jobs:
   check-version-change:
