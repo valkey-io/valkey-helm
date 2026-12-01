@@ -2,32 +2,10 @@
 
 ## 0.10.2
 
-### Fixed
-
-- Align ServiceMonitor endpoint port name and scrape scheme with `metrics.secure`.
-  When secure metrics are enabled the metrics Service exposes port `https`, but
-  the ServiceMonitor previously always targeted port `http`, so scrapes failed.
-  When `serviceMonitor.scheme` is unset, the chart sets `scheme: https` or
-  `scheme: http` from `metrics.secure`.
-
-### Added
-
-- `metrics.serviceMonitor.insecureSkipVerify` (default `false`). When true and
-  `metrics.secure` is true and `serviceMonitor.tlsConfig` is empty, injects
-  `tlsConfig.insecureSkipVerify` for the operator's self-signed metrics cert.
-  Explicit `serviceMonitor.tlsConfig` always wins.
-- Secure ServiceMonitor auth: when `metrics.secure` is true, the endpoint sends
-  the scraper's ServiceAccount token by default
-  (`bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token`).
-  Override with `serviceMonitor.authorization` or `bearerTokenSecret`. Bind the
-  scraper SA to `metrics-reader` or scrapes return 401.
-- Helm unittest coverage for secure ServiceMonitor port, scheme, TLS precedence,
-  skip-verify, and bearer token rendering.
-- Template fails if `metrics.secure` is true and `serviceMonitor.scheme` is
-  `http` (prevents sending scrape credentials over cleartext).
-- Template fails if `metrics.secure` is false and `serviceMonitor.scheme` is
-  `https` (the metrics Service exposes port `http`).
-- `metrics.serviceMonitor.authorization` needs Prometheus Operator 0.50.0 or newer.
+- The ServiceMonitor now targets the metrics Service port that exists: `https` when `metrics.secure` is true, `http` otherwise. Before, it always targeted `http`, so with `metrics.secure: true` Prometheus found no target. An empty `serviceMonitor.scheme` follows `metrics.secure` the same way.
+- The render fails when `serviceMonitor.scheme` does not match `metrics.secure`: `http` with `metrics.secure: true`, or `https` with `metrics.secure: false`.
+- With `metrics.secure: true`, the ServiceMonitor sends the Prometheus ServiceAccount token (`bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token`). Bind that ServiceAccount to `metrics-reader` or scrapes return 401. Set `serviceMonitor.bearerTokenSecret` or `serviceMonitor.authorization` to send a different token. `authorization` needs Prometheus Operator 0.50.0 or newer.
+- New `serviceMonitor.insecureSkipVerify`, default `false`. With `metrics.secure: true` and an empty `serviceMonitor.tlsConfig`, it sets `tlsConfig.insecureSkipVerify: true` for the operator's self-signed metrics cert. An explicit `tlsConfig` wins.
 
 ## 0.10.1
 

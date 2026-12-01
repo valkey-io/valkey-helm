@@ -20,7 +20,6 @@ metadata:
   {{- end }}
 spec:
   endpoints:
-  # Port name must match metrics-service.yaml (http when insecure, https when metrics.secure).
   - port: {{ if .Values.metrics.secure }}https{{ else }}http{{ end }}
     honorLabels: {{ .Values.metrics.serviceMonitor.honorLabels }}
     {{- with .Values.metrics.serviceMonitor.interval }}
@@ -35,7 +34,7 @@ spec:
     scheme: {{ if .Values.metrics.secure }}https{{ else }}http{{ end }}
     {{- end }}
     {{- if .Values.metrics.secure }}
-    {{- /* Secure metrics require a metrics-reader token (401 without it). Only with HTTPS. */}}
+    {{- /* Credentials only render with metrics.secure, so they never go over http. */}}
     {{- if .Values.metrics.serviceMonitor.authorization }}
     authorization:
       {{- toYaml .Values.metrics.serviceMonitor.authorization | nindent 6 }}
@@ -50,7 +49,6 @@ spec:
     tlsConfig:
       {{- toYaml .Values.metrics.serviceMonitor.tlsConfig | nindent 6 }}
     {{- else if and .Values.metrics.secure .Values.metrics.serviceMonitor.insecureSkipVerify }}
-    # Opt-in: operator metrics use a self-signed cert by default.
     tlsConfig:
       insecureSkipVerify: true
     {{- end }}

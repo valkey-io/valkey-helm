@@ -151,7 +151,7 @@ tests:
       - failedTemplate:
           errorMessage: "metrics.serviceMonitor.scheme cannot be https when metrics.secure is false (the metrics Service exposes the http port)"
 
-  - it: should honor an explicit non-http scheme when secure
+  - it: should accept an explicit https scheme when secure
     set:
       metrics.secure: true
       metrics.serviceMonitor.enabled: true

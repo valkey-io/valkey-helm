@@ -77,10 +77,10 @@ See [values.yaml](values.yaml) for the full list of configurable parameters.
 | `metrics.serviceMonitor.interval` | Scrape interval | `""` |
 | `metrics.serviceMonitor.scrapeTimeout` | Scrape timeout | `""` |
 | `metrics.serviceMonitor.scheme` | Scrape scheme. Empty follows `metrics.secure` (`https` or `http`). `http` is rejected when `metrics.secure` is true. `https` is rejected when `metrics.secure` is false | `""` |
-| `metrics.serviceMonitor.bearerTokenFile` | When `metrics.secure` is true and `authorization` / `bearerTokenSecret` are unset, path to the scrape token (default: scraper SA token). Empty disables this field | SA token path |
-| `metrics.serviceMonitor.bearerTokenSecret` | Optional SecretKeySelector for the scrape token (wins over `bearerTokenFile`) | `{}` |
-| `metrics.serviceMonitor.authorization` | Optional Prometheus Operator `authorization` block (wins over bearer fields). Requires Prometheus Operator 0.50.0 or newer | `{}` |
-| `metrics.serviceMonitor.insecureSkipVerify` | When `metrics.secure` is true and `tlsConfig` is empty, set `tlsConfig.insecureSkipVerify` for the self-signed metrics cert (opt-in) | `false` |
+| `metrics.serviceMonitor.bearerTokenFile` | Token file in the Prometheus pod. Sent when `metrics.secure` is true and `authorization` and `bearerTokenSecret` are empty. Empty sends no token | `/var/run/secrets/kubernetes.io/serviceaccount/token` |
+| `metrics.serviceMonitor.bearerTokenSecret` | Secret key with the scrape token. Wins over `bearerTokenFile`. Only used when `metrics.secure` is true | `{}` |
+| `metrics.serviceMonitor.authorization` | Prometheus Operator `authorization` block. Wins over the bearer fields. Only used when `metrics.secure` is true. Needs Prometheus Operator 0.50.0 or newer | `{}` |
+| `metrics.serviceMonitor.insecureSkipVerify` | Set `tlsConfig.insecureSkipVerify` when `metrics.secure` is true and `tlsConfig` is empty | `false` |
 | `metrics.serviceMonitor.tlsConfig` | Full scrape TLS config; when set, overrides `insecureSkipVerify` | `{}` |
 | `metrics.serviceMonitor.honorLabels` | Keep labels from the scraped target on collision | `false` |
 | `metrics.serviceMonitor.relabelings` | relabelings applied before scraping | `[]` |
@@ -213,23 +213,20 @@ not secure targets TLS at the `http` port.
 
 When `metrics.secure` is `true`:
 
-- The endpoint authenticates with the scraper's ServiceAccount token by
-  default (`bearerTokenFile` under the Prometheus pod). That ServiceAccount
-  must be bound to `metrics-reader` or scrapes return 401. Override with
-  `serviceMonitor.authorization` or `serviceMonitor.bearerTokenSecret`.
-  `authorization` needs Prometheus Operator 0.50.0 or newer.
-  `bearerTokenFile` and `bearerTokenSecret` work on older releases.
-- The operator's metrics cert is self-signed by default. Scrapes fail TLS
-  verification until you either:
-  - set `serviceMonitor.insecureSkipVerify: true` (opt-in; injects
-    `tlsConfig.insecureSkipVerify`), or
-  - set `serviceMonitor.tlsConfig` yourself (for example a CA). Explicit
-    `tlsConfig` wins over `insecureSkipVerify`.
+- By default the endpoint sends the Prometheus pod's own ServiceAccount token
+  (`bearerTokenFile`). Bind that ServiceAccount to `metrics-reader`, or scrapes
+  return 401. To send another token, set `serviceMonitor.bearerTokenSecret` or
+  `serviceMonitor.authorization`. `authorization` needs Prometheus Operator
+  0.50.0 or newer.
+- The chart does not give the operator a serving cert, so it serves a
+  self-signed one and scrapes fail TLS verification unless you set
+  `serviceMonitor.insecureSkipVerify: true`. An explicit
+  `serviceMonitor.tlsConfig` wins over `insecureSkipVerify`.
 
-Leaving skip-verify off by default keeps a secure scrape from accepting any
-server cert. The example below turns it on for the self-signed metrics cert.
+`insecureSkipVerify` is off by default, so a secure scrape only accepts an
+unverified cert when you opt in.
 
-Example with secure metrics, reader binding, and self-signed cert skip-verify:
+Example with secure metrics, reader binding, and skip-verify:
 
 ```yaml
 metrics:
@@ -245,26 +242,6 @@ metrics:
       # match your Prometheus serviceMonitorSelector
       release: prometheus
     insecureSkipVerify: true
-    # bearerTokenFile defaults to the Prometheus SA token
-```
-
-Example with a custom CA instead of skip-verify (still needs reader binding):
-
-```yaml
-metrics:
-  secure: true
-  reader:
-    binding:
-      create: true
-      serviceAccountName: prometheus
-      namespace: monitoring
-  serviceMonitor:
-    enabled: true
-    tlsConfig:
-      ca:
-        secret:
-          name: operator-metrics-ca
-          key: ca.crt
 ```
 
 ## Source Code

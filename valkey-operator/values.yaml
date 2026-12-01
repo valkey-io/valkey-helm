@@ -252,30 +252,24 @@ metrics:
     interval: ""
     # Scrape timeout (defaults to the Prometheus global timeout when empty)
     scrapeTimeout: ""
-    # HTTP scheme used for scraping. When empty, the chart sets https if
-    # metrics.secure is true and http otherwise. http is rejected when
-    # metrics.secure is true (would send scrape credentials over cleartext).
-    # https is rejected when metrics.secure is false (the Service exposes
-    # the http port).
+    # Scrape scheme. Empty means https when metrics.secure is true, http otherwise.
+    # The render fails on http with metrics.secure true and on https with metrics.secure false.
     scheme: ""
-    # When metrics.secure is true: auth for the protected /metrics endpoint.
-    # Precedence: authorization > bearerTokenSecret > bearerTokenFile.
-    # Default bearerTokenFile is the scraper's ServiceAccount token (Prometheus
-    # pod). Bind that SA to metrics-reader (see metrics.reader.binding or README).
-    # Set bearerTokenFile to "" and leave authorization/bearerTokenSecret empty
-    # only if you inject credentials another way (scrapes will 401 otherwise).
+    # Scrape credentials, only used when metrics.secure is true. The first one set wins:
+    # authorization, bearerTokenSecret, bearerTokenFile. The default bearerTokenFile is the
+    # Prometheus pod's ServiceAccount token. Bind that ServiceAccount to metrics-reader
+    # (metrics.reader.binding) or scrapes return 401. Set bearerTokenFile to "" and leave
+    # the other two empty to send no token.
     bearerTokenFile: "/var/run/secrets/kubernetes.io/serviceaccount/token"
     # Optional SecretKeySelector (name/key/optional) instead of bearerTokenFile.
     bearerTokenSecret: {}
     # Optional Prometheus Operator authorization block (wins over bearer* fields).
     # Requires Prometheus Operator 0.50.0 or newer.
     authorization: {}
-    # When metrics.secure is true and tlsConfig is empty, set
-    # tlsConfig.insecureSkipVerify so scrapers accept the operator's self-signed
-    # metrics cert. Defaults to false (opt-in). Ignored when tlsConfig is set.
+    # Skip TLS verification of the operator's self-signed metrics cert. Only used when
+    # metrics.secure is true and tlsConfig is empty.
     insecureSkipVerify: false
-    # Full TLS configuration for the scrape endpoint. When set, wins over
-    # insecureSkipVerify. Use this to trust a real CA instead of skip-verify.
+    # TLS configuration for the scrape endpoint. When set, insecureSkipVerify is ignored.
     tlsConfig: {}
     # Keep labels from the scraped target on collision with server-side labels
     honorLabels: false
