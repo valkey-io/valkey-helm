@@ -700,6 +700,38 @@ tests:
       - exists:
           path: spec.template.metadata.annotations["checksum/config"]
 
+  - it: should checksum only the config map data
+    set:
+      extraConfig: "maxmemory 1gb"
+    template: templates/deploy_valkey.yaml
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: e96ffc4ff270b215702a024ff39d7926
+
+  - it: should not roll the pod when only the config map labels change
+    chart:
+      version: 99.0.0
+      appVersion: 99.0.0
+    set:
+      extraConfig: "maxmemory 1gb"
+      commonLabels:
+        team: cache
+    template: templates/deploy_valkey.yaml
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: e96ffc4ff270b215702a024ff39d7926
+
+  - it: should roll the pod when the config map data changes
+    set:
+      extraConfig: "maxmemory 2gb"
+    template: templates/deploy_valkey.yaml
+    asserts:
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: e96ffc4ff270b215702a024ff39d7926
+
   - it: should not render the extraConfig config map by default
     template: templates/configmap.yaml
     asserts:

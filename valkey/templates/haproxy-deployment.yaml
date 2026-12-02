@@ -34,7 +34,7 @@ spec:
       {{- with .Values.haproxy.podAnnotations }}
         {{- toYaml . | nindent 8 }}
       {{- end }}
-        checksum/config: {{ include (print $.Template.BasePath "/haproxy-configmap.yaml") . | sha256sum | trunc 32 | quote }}
+        checksum/config: {{ include "valkey.configChecksum" (dict "template" "haproxy-configmap.yaml" "context" $) | quote }}
         {{- /* HAProxy reads the health check passwords once, at start-up */}}
         {{- with (include "valkey.authSecretChecksum" .) }}
         checksum/secret: {{ . | quote }}

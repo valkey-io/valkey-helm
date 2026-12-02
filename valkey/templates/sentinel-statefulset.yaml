@@ -52,7 +52,7 @@ spec:
         {{- with .Values.sentinel.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-        checksum/sentinelconfig: {{ include (print $.Template.BasePath "/sentinel-configmap.yaml") . | sha256sum | trunc 32 | quote }}
+        checksum/sentinelconfig: {{ include "valkey.configChecksum" (dict "template" "sentinel-configmap.yaml" "context" $) | quote }}
         {{- with (include "valkey.authSecretChecksum" .) }}
         checksum/secret: {{ . | quote }}
         {{- end }}
