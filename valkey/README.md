@@ -10,7 +10,7 @@ Valkey, an open source, high-performance in-memory datastore
 
 ## Maintainers
 
-| Name | Email | Url |
+| Name | Email | URL |
 | ---- | ------ | --- |
 | raven |  | <https://github.com/mk-raven> |
 | sgissi |  | <https://github.com/sgissi> |
@@ -63,7 +63,7 @@ helm install valkey valkey/valkey
 
 ### Replicated
 
-One primary and two replicas by default. Replication requires persistent storage.
+- One primary and two replicas by default. Replication requires persistent storage.
 
 ```bash
 helm install valkey valkey/valkey \
@@ -477,6 +477,24 @@ extraVolumeMounts:
 extraConfig: |
   include /extra-conf/valkey.conf
 ```
+
+### Valkey Bundle
+
+To load the modules shipped in the `valkey/valkey-bundle` image, add them with `extraConfig`.
+The chart starts Valkey with its own generated `valkey.conf`, so the image's default `loadmodule` lines are not applied:
+
+```yaml
+image:
+  repository: valkey/valkey-bundle
+
+extraConfig: |
+  loadmodule /usr/lib/valkey/libjson.so
+  loadmodule /usr/lib/valkey/libvalkey_bloom.so
+  loadmodule /usr/lib/valkey/libsearch.so
+  loadmodule /usr/lib/valkey/libvalkey_ldap.so
+```
+
+Check what is loaded with `valkey-cli MODULE LIST`.
 
 ## Cluster Mode
 

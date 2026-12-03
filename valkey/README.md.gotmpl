@@ -469,6 +469,24 @@ extraConfig: |
   include /extra-conf/valkey.conf
 ```
 
+### Valkey Bundle
+
+To load the modules shipped in the `valkey/valkey-bundle` image, add them with `extraConfig`.
+The chart starts Valkey with its own generated `valkey.conf`, so the image's default `loadmodule` lines are not applied:
+
+```yaml
+image:
+  repository: valkey/valkey-bundle
+
+extraConfig: |
+  loadmodule /usr/lib/valkey/libjson.so
+  loadmodule /usr/lib/valkey/libvalkey_bloom.so
+  loadmodule /usr/lib/valkey/libsearch.so
+  loadmodule /usr/lib/valkey/libvalkey_ldap.so
+```
+
+Check what is loaded with `valkey-cli MODULE LIST`.
+
 ## Cluster Mode
 
 This chart does not support Valkey cluster mode.
