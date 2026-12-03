@@ -1,0 +1,84 @@
+suite: config checksums
+templates:
+  - templates/statefulset.yaml
+  - templates/init_config.yaml
+  - templates/configmap.yaml
+  - templates/sentinel-statefulset.yaml
+  - templates/sentinel-configmap.yaml
+  - templates/haproxy-deployment.yaml
+  - templates/haproxy-configmap.yaml
+  - templates/secret.yaml
+set:
+  replica.enabled: true
+  persistence.enabled: true
+  persistence.size: "5Gi"
+  sentinel.enabled: true
+  sentinel.password: "sentinel-secret"
+  haproxy.enabled: true
+  extraConfig: "maxmemory 1gb"
+tests:
+  - it: should checksum only the config map data
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/initconfig"]
+          value: 42c14e9ea00388efa5243e33ea66603b
+        template: templates/statefulset.yaml
+      - equal:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: e96ffc4ff270b215702a024ff39d7926
+        template: templates/statefulset.yaml
+      - equal:
+          path: spec.template.metadata.annotations["checksum/sentinelconfig"]
+          value: 195ea948e520041bbf8c2ab5b0b3e0ff
+        template: templates/sentinel-statefulset.yaml
+      - equal:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: 6cea9d6d8b6a449fc07db04f83505e10
+        template: templates/haproxy-deployment.yaml
+
+  - it: should not roll the pods when only the config map labels change
+    chart:
+      version: 99.0.0
+      appVersion: 99.0.0
+    set:
+      commonLabels:
+        team: cache
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/initconfig"]
+          value: 42c14e9ea00388efa5243e33ea66603b
+        template: templates/statefulset.yaml
+      - equal:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: e96ffc4ff270b215702a024ff39d7926
+        template: templates/statefulset.yaml
+      - equal:
+          path: spec.template.metadata.annotations["checksum/sentinelconfig"]
+          value: 195ea948e520041bbf8c2ab5b0b3e0ff
+        template: templates/sentinel-statefulset.yaml
+      - equal:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: 6cea9d6d8b6a449fc07db04f83505e10
+        template: templates/haproxy-deployment.yaml
+
+  - it: should roll the pods when the config map data changes
+    set:
+      replica.replicas: 4
+      extraConfig: "maxmemory 2gb"
+    asserts:
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/initconfig"]
+          value: 42c14e9ea00388efa5243e33ea66603b
+        template: templates/statefulset.yaml
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: e96ffc4ff270b215702a024ff39d7926
+        template: templates/statefulset.yaml
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/sentinelconfig"]
+          value: 195ea948e520041bbf8c2ab5b0b3e0ff
+        template: templates/sentinel-statefulset.yaml
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: 6cea9d6d8b6a449fc07db04f83505e10
+        template: templates/haproxy-deployment.yaml
