@@ -13,6 +13,53 @@ entries:
         - name: valkey
           image: docker.io/valkey/valkey:9.2.1
         - name: haproxy
+          image: docker.io/haproxy:3.4.7-alpine
+        - name: redis-exporter
+          image: ghcr.io/oliver006/redis_exporter:v1.88.0
+      artifacthub.io/license: BSD-3-Clause
+      artifacthub.io/links: |
+        - name: Upgrading from 0.x
+          url: https://github.com/valkey-io/valkey-helm/blob/main/valkey/UPGRADE.md
+    apiVersion: v2
+    appVersion: 9.2.2
+    created: "2026-12-09T06:36:24.607115097Z"
+    description: Valkey, an open source, high-performance in-memory datastore
+    digest: 89b798eca9e9aac3a7cd5e168bd4c79131210fbcffb10a8548f8ac46665bf106
+    home: https://valkey.io/valkey-helm/
+    icon: https://dyltqmyl993wv.cloudfront.net/assets/stacks/valkey/img/valkey-stack-220x234.png
+    keywords:
+    - valkey
+    - key-value
+    - cache
+    - database
+    - sentinel
+    maintainers:
+    - name: raven
+      url: https://github.com/mk-raven
+    - name: sgissi
+      url: https://github.com/sgissi
+    - name: Bloodraven21
+      url: https://github.com/Bloodraven21
+    name: valkey
+    sources:
+    - https://github.com/valkey-io/valkey-helm.git
+    - https://valkey.io
+    type: application
+    urls:
+    - https://github.com/valkey-io/valkey-helm/releases/download/valkey-1.1.1/valkey-1.1.1.tgz
+    version: 1.1.1
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: changed
+          description: Default Valkey image updated to 9.2.1
+        - kind: added
+          description: haproxy.config.listenIPv6 makes HAProxy listen on IPv6 as well as IPv4, for IPv6-only clusters
+        - kind: added
+          description: trafficDistribution setting for the HAProxy and read Services (haproxy.service.trafficDistribution, replica.service.trafficDistribution)
+      artifacthub.io/images: |
+        - name: valkey
+          image: docker.io/valkey/valkey:9.2.1
+        - name: haproxy
           image: docker.io/haproxy:3.2-alpine
         - name: redis-exporter
           image: ghcr.io/oliver006/redis_exporter:v1.88.0
@@ -1316,4 +1363,4 @@ entries:
     urls:
     - https://github.com/valkey-io/valkey-helm/releases/download/valkey-resources-0.1.0/valkey-resources-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-01T19:35:10.144848309Z"
+generated: "2026-12-09T06:36:24.60746749Z"
