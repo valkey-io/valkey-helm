@@ -1,4 +1,9 @@
 {{- if and .Values.metrics.enabled .Values.metrics.serviceMonitor.enabled }}
+{{- if and .Values.metrics.secure (eq (lower (.Values.metrics.serviceMonitor.scheme | default "")) "http") }}
+{{- fail "metrics.serviceMonitor.scheme cannot be http when metrics.secure is true (would send scrape credentials over cleartext)" }}
+{{- else if and (not .Values.metrics.secure) (eq (lower (.Values.metrics.serviceMonitor.scheme | default "")) "https") }}
+{{- fail "metrics.serviceMonitor.scheme cannot be https when metrics.secure is false (the metrics Service exposes the http port)" }}
+{{- end }}
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -15,7 +20,7 @@ metadata:
   {{- end }}
 spec:
   endpoints:
-  - port: http
+  - port: {{ if .Values.metrics.secure }}https{{ else }}http{{ end }}
     honorLabels: {{ .Values.metrics.serviceMonitor.honorLabels }}
     {{- with .Values.metrics.serviceMonitor.interval }}
     interval: {{ . }}
@@ -23,12 +28,29 @@ spec:
     {{- with .Values.metrics.serviceMonitor.scrapeTimeout }}
     scrapeTimeout: {{ . }}
     {{- end }}
-    {{- with .Values.metrics.serviceMonitor.scheme }}
-    scheme: {{ . }}
+    {{- if .Values.metrics.serviceMonitor.scheme }}
+    scheme: {{ .Values.metrics.serviceMonitor.scheme }}
+    {{- else }}
+    scheme: {{ if .Values.metrics.secure }}https{{ else }}http{{ end }}
     {{- end }}
-    {{- with .Values.metrics.serviceMonitor.tlsConfig }}
+    {{- if .Values.metrics.secure }}
+    {{- /* Credentials only render with metrics.secure, so they never go over http. */}}
+    {{- if .Values.metrics.serviceMonitor.authorization }}
+    authorization:
+      {{- toYaml .Values.metrics.serviceMonitor.authorization | nindent 6 }}
+    {{- else if .Values.metrics.serviceMonitor.bearerTokenSecret }}
+    bearerTokenSecret:
+      {{- toYaml .Values.metrics.serviceMonitor.bearerTokenSecret | nindent 6 }}
+    {{- else if .Values.metrics.serviceMonitor.bearerTokenFile }}
+    bearerTokenFile: {{ .Values.metrics.serviceMonitor.bearerTokenFile | quote }}
+    {{- end }}
+    {{- end }}
+    {{- if .Values.metrics.serviceMonitor.tlsConfig }}
     tlsConfig:
-      {{- toYaml . | nindent 6 }}
+      {{- toYaml .Values.metrics.serviceMonitor.tlsConfig | nindent 6 }}
+    {{- else if and .Values.metrics.secure .Values.metrics.serviceMonitor.insecureSkipVerify }}
+    tlsConfig:
+      insecureSkipVerify: true
     {{- end }}
     {{- with .Values.metrics.serviceMonitor.relabelings }}
     relabelings:

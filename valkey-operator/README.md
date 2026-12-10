@@ -1,6 +1,6 @@
 # valkey-operator
 
-![Version: 0.10.1](https://img.shields.io/badge/Version-0.10.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v0.10.0](https://img.shields.io/badge/AppVersion-v0.10.0-informational?style=flat-square)
+![Version: 0.10.2](https://img.shields.io/badge/Version-0.10.2-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v0.10.0](https://img.shields.io/badge/AppVersion-v0.10.0-informational?style=flat-square)
 
 A Helm chart for deploying the [Valkey Operator](https://github.com/valkey-io/valkey-operator) on Kubernetes.
 
@@ -76,8 +76,12 @@ See [values.yaml](values.yaml) for the full list of configurable parameters.
 | `metrics.serviceMonitor.annotations` | Annotations for the ServiceMonitor | `{}` |
 | `metrics.serviceMonitor.interval` | Scrape interval | `""` |
 | `metrics.serviceMonitor.scrapeTimeout` | Scrape timeout | `""` |
-| `metrics.serviceMonitor.scheme` | HTTP scheme used for scraping | `""` |
-| `metrics.serviceMonitor.tlsConfig` | TLS configuration used when scraping | `{}` |
+| `metrics.serviceMonitor.scheme` | Scrape scheme. Empty follows `metrics.secure` (`https` or `http`). `http` is rejected when `metrics.secure` is true. `https` is rejected when `metrics.secure` is false | `""` |
+| `metrics.serviceMonitor.bearerTokenFile` | Token file in the Prometheus pod. Sent when `metrics.secure` is true and `authorization` and `bearerTokenSecret` are empty. Empty sends no token | `/var/run/secrets/kubernetes.io/serviceaccount/token` |
+| `metrics.serviceMonitor.bearerTokenSecret` | Secret key with the scrape token. Wins over `bearerTokenFile`. Only used when `metrics.secure` is true | `{}` |
+| `metrics.serviceMonitor.authorization` | Prometheus Operator `authorization` block. Wins over the bearer fields. Only used when `metrics.secure` is true. Needs Prometheus Operator 0.50.0 or newer | `{}` |
+| `metrics.serviceMonitor.insecureSkipVerify` | Set `tlsConfig.insecureSkipVerify` when `metrics.secure` is true and `tlsConfig` is empty | `false` |
+| `metrics.serviceMonitor.tlsConfig` | Full scrape TLS config; when set, overrides `insecureSkipVerify` | `{}` |
 | `metrics.serviceMonitor.honorLabels` | Keep labels from the scraped target on collision | `false` |
 | `metrics.serviceMonitor.relabelings` | relabelings applied before scraping | `[]` |
 | `metrics.serviceMonitor.metricRelabelings` | metricRelabelings applied before ingestion | `[]` |
@@ -194,6 +198,51 @@ metrics:
 `serviceAccountName` is required when `binding.create` is `true`; rendering fails otherwise.
 Both `metrics.secure` and `metrics.reader.binding.create` default to `false`, so existing
 installs keep serving metrics over insecure HTTP unless you opt in.
+
+### ServiceMonitor
+
+Set `metrics.serviceMonitor.enabled: true` to create a Prometheus Operator ServiceMonitor
+for the operator metrics Service. The endpoint **port name** always matches the metrics
+Service: `http` when `metrics.secure` is `false`, `https` when it is `true`.
+
+When `serviceMonitor.scheme` is empty, the chart sets `scheme: https` if
+`metrics.secure` is true and `scheme: http` if it is false. The render fails
+when the scheme does not match that port: `http` while metrics are secure
+would send scrape credentials in cleartext, and `https` while metrics are
+not secure targets TLS at the `http` port.
+
+When `metrics.secure` is `true`:
+
+- By default the endpoint sends the Prometheus pod's own ServiceAccount token
+  (`bearerTokenFile`). Bind that ServiceAccount to `metrics-reader`, or scrapes
+  return 401. To send another token, set `serviceMonitor.bearerTokenSecret` or
+  `serviceMonitor.authorization`. `authorization` needs Prometheus Operator
+  0.50.0 or newer.
+- The chart does not give the operator a serving cert, so it serves a
+  self-signed one and scrapes fail TLS verification unless you set
+  `serviceMonitor.insecureSkipVerify: true`. An explicit
+  `serviceMonitor.tlsConfig` wins over `insecureSkipVerify`.
+
+`insecureSkipVerify` is off by default, so a secure scrape only accepts an
+unverified cert when you opt in.
+
+Example with secure metrics, reader binding, and skip-verify:
+
+```yaml
+metrics:
+  secure: true
+  reader:
+    binding:
+      create: true
+      serviceAccountName: prometheus
+      namespace: monitoring
+  serviceMonitor:
+    enabled: true
+    labels:
+      # match your Prometheus serviceMonitorSelector
+      release: prometheus
+    insecureSkipVerify: true
+```
 
 ## Source Code
 

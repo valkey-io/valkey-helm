@@ -252,9 +252,24 @@ metrics:
     interval: ""
     # Scrape timeout (defaults to the Prometheus global timeout when empty)
     scrapeTimeout: ""
-    # HTTP scheme used for scraping (defaults to http when empty)
+    # Scrape scheme. Empty means https when metrics.secure is true, http otherwise.
+    # The render fails on http with metrics.secure true and on https with metrics.secure false.
     scheme: ""
-    # TLS configuration used when scraping the endpoint
+    # Scrape credentials, only used when metrics.secure is true. The first one set wins:
+    # authorization, bearerTokenSecret, bearerTokenFile. The default bearerTokenFile is the
+    # Prometheus pod's ServiceAccount token. Bind that ServiceAccount to metrics-reader
+    # (metrics.reader.binding) or scrapes return 401. Set bearerTokenFile to "" and leave
+    # the other two empty to send no token.
+    bearerTokenFile: "/var/run/secrets/kubernetes.io/serviceaccount/token"
+    # Optional SecretKeySelector (name/key/optional) instead of bearerTokenFile.
+    bearerTokenSecret: {}
+    # Optional Prometheus Operator authorization block (wins over bearer* fields).
+    # Requires Prometheus Operator 0.50.0 or newer.
+    authorization: {}
+    # Skip TLS verification of the operator's self-signed metrics cert. Only used when
+    # metrics.secure is true and tlsConfig is empty.
+    insecureSkipVerify: false
+    # TLS configuration for the scrape endpoint. When set, insecureSkipVerify is ignored.
     tlsConfig: {}
     # Keep labels from the scraped target on collision with server-side labels
     honorLabels: false

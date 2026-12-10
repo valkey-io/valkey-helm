@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.2
+
+- The ServiceMonitor now targets the metrics Service port that exists: `https` when `metrics.secure` is true, `http` otherwise. Before, it always targeted `http`, so with `metrics.secure: true` Prometheus found no target. An empty `serviceMonitor.scheme` follows `metrics.secure` the same way.
+- The render fails when `serviceMonitor.scheme` does not match `metrics.secure`: `http` with `metrics.secure: true`, or `https` with `metrics.secure: false`.
+- With `metrics.secure: true`, the ServiceMonitor sends the Prometheus ServiceAccount token (`bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token`). Bind that ServiceAccount to `metrics-reader` or scrapes return 401. Set `serviceMonitor.bearerTokenSecret` or `serviceMonitor.authorization` to send a different token. `authorization` needs Prometheus Operator 0.50.0 or newer.
+- New `serviceMonitor.insecureSkipVerify`, default `false`. With `metrics.secure: true` and an empty `serviceMonitor.tlsConfig`, it sets `tlsConfig.insecureSkipVerify: true` for the operator's self-signed metrics cert. An explicit `tlsConfig` wins.
+
 ## 0.10.1
 
 - New `rbac.namespaced` value, default `false`. When `true`, the chart binds the manager ClusterRole with a RoleBinding in each namespace in `manager.watchNamespaces` and omits the manager ClusterRoleBinding, so the operator has its manager permissions only in the namespaces it watches. It requires a non-empty `manager.watchNamespaces`, and each of those namespaces must exist before install or upgrade. See [Namespace-scoped RBAC](README.md#namespace-scoped-rbac).
