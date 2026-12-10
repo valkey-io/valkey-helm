@@ -428,15 +428,15 @@ podDisruptionBudget:
 
 ### NetworkPolicy
 
-`networkPolicy.enabled` creates a NetworkPolicy for the Valkey pods.
-It does not cover the Sentinel or HAProxy pods, which stay reachable from anywhere.
-By default it admits clients from anywhere on the Valkey port, opens the metrics port when `metrics.enabled` is set, and allows all egress.
+`networkPolicy.enabled` creates a NetworkPolicy for the Valkey pods and, with `sentinel.enabled`, a second one for the Sentinel pods.
+It does not cover the HAProxy pods, which stay reachable from anywhere.
+By default it admits clients from anywhere on the Valkey and Sentinel ports, opens the metrics port when `metrics.enabled` is set, and allows all egress.
 
 To admit only known clients, set `networkPolicy.allowExternal: false`.
-The Valkey port then accepts only:
+The Valkey and Sentinel ports then accept only:
 
-* pods labelled `valkey-client: "true"` (`<fullname>-client`),
-* the other Valkey pods, and this release's Sentinel and HAProxy pods,
+* pods of the release namespace labelled `valkey-client: "true"` (`<fullname>-client`),
+* this release's Valkey, Sentinel and HAProxy pods,
 * pods in namespaces matching `networkPolicy.ingressNSMatchLabels`, narrowed by `networkPolicy.ingressNSPodMatchLabels`.
 
 ```yaml
@@ -447,8 +447,25 @@ networkPolicy:
     kubernetes.io/metadata.name: my-app
 ```
 
-`networkPolicy.allowExternalEgress: false` limits egress to DNS, the other Valkey pods and this release's Sentinel pods.
-`networkPolicy.extraIngress` and `networkPolicy.extraEgress` add further rules; they can only widen what the policy allows.
+`networkPolicy.allowExternalEgress: false` limits egress to DNS and this release's Valkey and Sentinel pods.
+`networkPolicy.extraIngress` and `networkPolicy.extraEgress` add further rules to the Valkey policy, `networkPolicy.sentinel.extraIngress` and `networkPolicy.sentinel.extraEgress` to the Sentinel one; they can only widen what the policies allow.
+`networkPolicy.extraIngress` is not copied to the Sentinel policy: with `allowExternal: false`, a client admitted only through it reaches Valkey but not Sentinel. Give it the client label if it runs in the release namespace, otherwise copy the rule into `networkPolicy.sentinel.extraIngress` with the Sentinel port.
+
+Some network plugins (kube-router, for one) add a new pod to the sources a policy admits only a few seconds after the pod starts.
+With `allowExternal: false`, a restarting Valkey pod can then get no answer from Sentinel on its first lookup; see [#345](https://github.com/valkey-io/valkey-helm/issues/345).
+
+The metrics port is open to scrapers from anywhere. To admit only your Prometheus, set `networkPolicy.metrics.allowExternal: false` with the namespace labels, the pod labels, or both:
+
+```yaml
+networkPolicy:
+  enabled: true
+  metrics:
+    allowExternal: false
+    ingressNSMatchLabels:
+      kubernetes.io/metadata.name: monitoring
+```
+
+With the pod labels alone, as in the Bitnami chart, those pods are admitted from any namespace.
 
 ### Custom Configuration
 

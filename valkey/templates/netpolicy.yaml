@@ -59,6 +59,29 @@ spec:
     {{- if .Values.metrics.enabled }}
     - ports:
         - port: {{ .Values.metrics.exporter.port }}
+      {{- /* Values carried over by helm upgrade --reuse-values may have no
+             networkPolicy.metrics: the port then stays open, as before */}}
+      {{- $npMetrics := $np.metrics | default dict }}
+      {{- if and (hasKey $npMetrics "allowExternal") (not $npMetrics.allowExternal) }}
+      {{- $scrapers := dict }}
+      {{- with $npMetrics.ingressNSMatchLabels }}
+      {{- $_ := set $scrapers "namespaceSelector" (dict "matchLabels" .) }}
+      {{- end }}
+      {{- with $npMetrics.ingressNSPodMatchLabels }}
+      {{- $_ := set $scrapers "podSelector" (dict "matchLabels" .) }}
+      {{- /* Pod labels alone match those pods in any namespace, as in the
+             Bitnami chart, not only in the release namespace */}}
+      {{- if not (hasKey $scrapers "namespaceSelector") }}
+      {{- $_ := set $scrapers "namespaceSelector" dict }}
+      {{- end }}
+      {{- end }}
+      {{- /* An empty "from" would admit every source */}}
+      {{- if not $scrapers }}
+      {{- fail "networkPolicy.metrics.allowExternal is false: set networkPolicy.metrics.ingressNSMatchLabels or networkPolicy.metrics.ingressNSPodMatchLabels to say which scrapers to admit" }}
+      {{- end }}
+      from:
+        {{- list $scrapers | toYaml | nindent 8 }}
+      {{- end }}
     {{- end }}
     {{- with $np.extraIngress }}
     {{- toYaml . | nindent 4 }}
