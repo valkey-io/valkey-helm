@@ -647,6 +647,31 @@
                 },
                 "labels": {
                     "type": "object"
+                },
+                "metrics": {
+                    "type": "object",
+                    "properties": {
+                        "allowExternal": {
+                            "type": "boolean"
+                        },
+                        "ingressNSMatchLabels": {
+                            "type": "object"
+                        },
+                        "ingressNSPodMatchLabels": {
+                            "type": "object"
+                        }
+                    }
+                },
+                "sentinel": {
+                    "type": "object",
+                    "properties": {
+                        "extraEgress": {
+                            "type": "array"
+                        },
+                        "extraIngress": {
+                            "type": "array"
+                        }
+                    }
                 }
             }
         },
