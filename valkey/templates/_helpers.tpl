@@ -769,3 +769,16 @@ version bump alone does not change it. Empty when the chart renders no Secret.
 {{- toJson . | sha256sum | trunc 32 }}
 {{- end }}
 {{- end -}}
+
+{{/*
+Checksum of a chart ConfigMap's data, so that pods restart when their
+configuration changes but not when only its labels do (e.g. a chart version
+bump). Takes a dict with "template" (file name under templates/) and "context".
+*/}}
+{{- define "valkey.configChecksum" -}}
+{{- $configMap := include (print .context.Template.BasePath "/" .template) .context | fromYaml }}
+{{- if hasKey $configMap "Error" }}
+{{- fail (printf "cannot parse %s to checksum it: %s" .template $configMap.Error) }}
+{{- end }}
+{{- toJson $configMap.data | sha256sum | trunc 32 }}
+{{- end -}}
