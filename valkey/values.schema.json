@@ -142,6 +142,9 @@
                         }
                     }
                 },
+                "lifecycle": {
+                    "type": "object"
+                },
                 "nodeSelector": {
                     "type": [
                         "object",
@@ -288,6 +291,13 @@
                 },
                 "strategy": {
                     "type": "object"
+                },
+                "terminationGracePeriodSeconds": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0
                 },
                 "tls": {
                     "type": "object",
