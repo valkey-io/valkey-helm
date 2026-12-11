@@ -3,6 +3,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: {{ include "valkey.sentinel.fullname" . }}
+  namespace: {{ include "valkey.namespace" . }}
   labels:
     {{- include "valkey.sentinel.labels" . | nindent 4 }}
   {{- with .Values.sentinel.service.annotations }}

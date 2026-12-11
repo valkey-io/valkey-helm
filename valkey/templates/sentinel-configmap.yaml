@@ -7,6 +7,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ include "valkey.fullname" . }}-sentinel-scripts
+  namespace: {{ include "valkey.namespace" . }}
   labels:
     {{- include "valkey.sentinel.labels" . | nindent 4 }}
 data:
@@ -22,9 +23,9 @@ data:
     MASTER_SET="{{ $masterSet }}"
     MASTER_PORT="{{ .Values.service.port }}"
     VALKEY_PODS="{{ $valkeyPods }}"
-    SELF_HOST="${POD_NAME}.{{ include "valkey.sentinel.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
-    SENTINEL_HOST="{{ include "valkey.sentinel.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
-    DEFAULT_MASTER_HOST="{{ include "valkey.statefulsetName" . }}-0.{{ include "valkey.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+    SELF_HOST="${POD_NAME}.{{ include "valkey.sentinel.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
+    SENTINEL_HOST="{{ include "valkey.sentinel.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
+    DEFAULT_MASTER_HOST="{{ include "valkey.statefulsetName" . }}-0.{{ include "valkey.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
 
     # Logging goes to stderr so that command substitutions stay clean.
     log() {
@@ -116,7 +117,7 @@ data:
     master_from_valkey_nodes() {
       i=0
       while [ "$i" -lt "$VALKEY_PODS" ]; do
-        node="{{ include "valkey.statefulsetName" . }}-${i}.{{ include "valkey.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+        node="{{ include "valkey.statefulsetName" . }}-${i}.{{ include "valkey.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
         info=$(valkey_cli -h "$node" info replication 2>/dev/null | tr -d '\r' || true)
         role=$(echo "$info" | sed -n 's/^role://p')
         if [ "$role" = "master" ]; then
@@ -258,7 +259,7 @@ data:
         known=$(sentinel_cli -h "$SELF_HOST" sentinel replicas "$MASTER_SET" 2>/dev/null | tr -d '\r' | sed -n '/^name$/{n;p;}' | sed 's/:[0-9]*$//' || true)
         i=0
         while [ "$i" -lt "$VALKEY_PODS" ]; do
-          node="{{ include "valkey.statefulsetName" . }}-${i}.{{ include "valkey.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+          node="{{ include "valkey.statefulsetName" . }}-${i}.{{ include "valkey.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
           i=$((i + 1))
           if [ "$node" = "$current_host" ]; then
             continue
@@ -354,7 +355,7 @@ data:
     {{- end }}
 
     # HOSTNAME is the pod name for a StatefulSet pod.
-    SELF_HOST="${HOSTNAME}.{{ include "valkey.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+    SELF_HOST="${HOSTNAME}.{{ include "valkey.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
 
     local_cli() {
       {{- if .Values.auth.enabled }}
@@ -427,7 +428,7 @@ data:
     SENTINELS=""
     i=0
     while [ "$i" -lt "{{ int .Values.sentinel.replicas }}" ]; do
-      SENTINELS="$SENTINELS {{ include "valkey.sentinel.fullname" . }}-${i}.{{ include "valkey.sentinel.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+      SENTINELS="$SENTINELS {{ include "valkey.sentinel.fullname" . }}-${i}.{{ include "valkey.sentinel.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
       i=$((i + 1))
     done
 

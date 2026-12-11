@@ -24,6 +24,15 @@ If release name contains chart name it will be used as a full name.
 {{- end }}
 
 {{/*
+Namespace of the chart's resources. Defaults to the release namespace, and can
+be overridden with namespaceOverride (for example when the chart is a subchart
+of a release that lives in another namespace).
+*/}}
+{{- define "valkey.namespace" -}}
+{{- default .Release.Namespace .Values.namespaceOverride | trunc 63 | trimSuffix "-" -}}
+{{- end }}
+
+{{/*
 Create chart name and version as used by the chart label.
 */}}
 {{- define "valkey.chart" -}}
@@ -619,7 +628,7 @@ valkey.haproxy.serverTlsOptions references.
 {{- define "valkey.haproxy.serverTlsIdentityOptions" -}}
 {{- $root := .root -}}
 {{- if and $root.Values.tls.enabled (eq $root.Values.haproxy.tls.verify "required") -}}
-{{- $host := printf "%s-%d.%s.%s.svc.%s" (include "valkey.statefulsetName" $root) .index (include "valkey.headlessServiceName" $root) $root.Release.Namespace $root.Values.clusterDomain -}}
+{{- $host := printf "%s-%d.%s.%s.svc.%s" (include "valkey.statefulsetName" $root) .index (include "valkey.headlessServiceName" $root) (include "valkey.namespace" $root) $root.Values.clusterDomain -}}
 {{- printf " verifyhost %s" $host -}}
 {{- end -}}
 {{- end -}}
