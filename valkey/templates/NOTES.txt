@@ -6,7 +6,7 @@
 ⭐ Valkey has been deployed!
 
 Release:      {{ .Release.Name }}
-Namespace:    {{ .Release.Namespace }}
+Namespace:    {{ include "valkey.namespace" . }}
 Chart:        {{ .Chart.Name }} {{ .Chart.Version }}
 App version:  {{ .Chart.AppVersion }}
 
@@ -46,7 +46,7 @@ Most client libraries do this for you, e.g. in Python:
 The Sentinel service is disabled (sentinel.service.enabled), so address
 the Sentinels through the headless service instead:
 {{- range $i := until (int .Values.sentinel.replicas) }}
-  {{ include "valkey.sentinel.fullname" $ }}-{{ $i }}.{{ include "valkey.sentinel.headlessServiceName" $ }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }}:{{ $.Values.sentinel.port }}
+  {{ include "valkey.sentinel.fullname" $ }}-{{ $i }}.{{ include "valkey.sentinel.headlessServiceName" $ }}.{{ include "valkey.namespace" $ }}.svc.{{ $.Values.clusterDomain }}:{{ $.Values.sentinel.port }}
 {{- end }}
 {{- end }}
 
@@ -57,7 +57,7 @@ forwards to the node Sentinel promoted:
 
   Reads and writes: {{ include "valkey.fullnameWithSuffix" (list . "haproxy") }}:{{ .Values.haproxy.service.port }}
 
-  $ kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "valkey.fullnameWithSuffix" (list . "haproxy") }} 6379:{{ .Values.haproxy.service.port }}
+  $ kubectl -n {{ include "valkey.namespace" . }} port-forward svc/{{ include "valkey.fullnameWithSuffix" (list . "haproxy") }} 6379:{{ .Values.haproxy.service.port }}
 {{- end }}
 
 ⚠️  The {{ include "valkey.fullname" . }} service load balances across ALL pods in this mode,
@@ -83,15 +83,15 @@ READ Operations (Load-balanced across all pods):
    $ valkey-cli -h {{ include "valkey.fullnameWithSuffix" (list . "read") }} -p {{ .Values.replica.service.port }}{{ include "valkey.cli.tlsFlagsHint" . }} GET key
 
 2) Local access via kubectl port-forward:
-   $ kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "valkey.fullnameWithSuffix" (list . "read") }} 6379:{{ .Values.replica.service.port }}
+   $ kubectl -n {{ include "valkey.namespace" . }} port-forward svc/{{ include "valkey.fullnameWithSuffix" (list . "read") }} 6379:{{ .Values.replica.service.port }}
    $ valkey-cli -h 127.0.0.1 -p 6379{{ include "valkey.cli.tlsFlagsHint" . }} GET key
 {{ if eq .Values.replica.service.type "LoadBalancer" }}
 3) External access (LoadBalancer):
-   $ export SERVICE_IP=$(kubectl -n {{ .Release.Namespace }} get svc {{ include "valkey.fullnameWithSuffix" (list . "read") }} -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+   $ export SERVICE_IP=$(kubectl -n {{ include "valkey.namespace" . }} get svc {{ include "valkey.fullnameWithSuffix" (list . "read") }} -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
    $ valkey-cli -h $SERVICE_IP -p {{ .Values.replica.service.port }}{{ include "valkey.cli.tlsFlagsHint" . }} GET key
 {{ else if eq .Values.replica.service.type "NodePort" }}
 3) External access (NodePort):
-   $ export NODE_PORT=$(kubectl -n {{ .Release.Namespace }} get svc {{ include "valkey.fullnameWithSuffix" (list . "read") }} -o jsonpath='{.spec.ports[0].nodePort}')
+   $ export NODE_PORT=$(kubectl -n {{ include "valkey.namespace" . }} get svc {{ include "valkey.fullnameWithSuffix" (list . "read") }} -o jsonpath='{.spec.ports[0].nodePort}')
    $ export NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
    $ valkey-cli -h $NODE_IP -p $NODE_PORT{{ include "valkey.cli.tlsFlagsHint" . }} GET key
 {{ end }}
@@ -100,12 +100,12 @@ READ Operations (Load-balanced across all pods):
 Direct Pod Access:
 {{- if .Values.sentinel.enabled }}
 {{- range $i := until (int .Values.replica.replicas) }}
-  Pod:     {{ include "valkey.statefulsetName" $ }}-{{ $i }}.{{ include "valkey.headlessServiceName" $ }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }}
+  Pod:     {{ include "valkey.statefulsetName" $ }}-{{ $i }}.{{ include "valkey.headlessServiceName" $ }}.{{ include "valkey.namespace" $ }}.svc.{{ $.Values.clusterDomain }}
 {{- end }}
 {{- else }}
-  Master:  {{ include "valkey.statefulsetName" . }}-0.{{ include "valkey.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}
+  Master:  {{ include "valkey.statefulsetName" . }}-0.{{ include "valkey.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}
 {{- range $i := until (sub (int .Values.replica.replicas) 1 | int) }}
-  Replica: {{ include "valkey.statefulsetName" $ }}-{{ add $i 1 }}.{{ include "valkey.headlessServiceName" $ }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }}
+  Replica: {{ include "valkey.statefulsetName" $ }}-{{ add $i 1 }}.{{ include "valkey.headlessServiceName" $ }}.{{ include "valkey.namespace" $ }}.svc.{{ $.Values.clusterDomain }}
 {{- end }}
 {{- end }}
 
@@ -119,11 +119,11 @@ WRITE Operations (resolve the master via Sentinel first):
   $ valkey-cli -h "$1" -p "$2"{{ include "valkey.cli.tlsFlagsHint" . }}{{ if .Values.auth.enabled }} --user <Valkey user> -a <Valkey password>{{ end }} PING
 
 2) Local access:
-  $ MASTER=$(kubectl -n {{ .Release.Namespace }} exec {{ include "valkey.sentinel.fullname" . }}-0 -- \
+  $ MASTER=$(kubectl -n {{ include "valkey.namespace" . }} exec {{ include "valkey.sentinel.fullname" . }}-0 -- \
       env REDISCLI_AUTH=<sentinel password> valkey-cli {{ include "valkey.sentinel.cliTlsFlags" . }} --user sentinel -p {{ .Values.sentinel.port }} --raw \
       SENTINEL get-master-addr-by-name {{ .Values.sentinel.masterSet }} | tr '\n' ' ')
   $ set -- $MASTER
-  $ kubectl -n {{ .Release.Namespace }} port-forward "pod/${1%%.*}" "6379:$2"
+  $ kubectl -n {{ include "valkey.namespace" . }} port-forward "pod/${1%%.*}" "6379:$2"
   $ valkey-cli -h 127.0.0.1 -p 6379{{ include "valkey.cli.tlsFlagsHint" . }}{{ if .Values.auth.enabled }} --user <Valkey user> -a <Valkey password>{{ end }} SET key value
 {{- else }}
 WRITE Operations (Master only):
@@ -135,7 +135,7 @@ WRITE Operations (Master only):
   $ valkey-cli -h {{ include "valkey.fullname" . }} -p {{ .Values.service.port }}{{ include "valkey.cli.tlsFlagsHint" . }} PING
 
 2) Local access:
-  $ kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "valkey.fullname" . }} 6379:{{ .Values.service.port }}
+  $ kubectl -n {{ include "valkey.namespace" . }} port-forward svc/{{ include "valkey.fullname" . }} 6379:{{ .Values.service.port }}
   $ valkey-cli -h 127.0.0.1 -p 6379{{ include "valkey.cli.tlsFlagsHint" . }} SET key value
 {{- end }}
 {{- else }}
@@ -152,17 +152,17 @@ Port:         {{ .Values.service.port }}
    $ valkey-cli -h {{ include "valkey.fullname" . }} -p {{ .Values.service.port }}{{ include "valkey.cli.tlsFlagsHint" . }} PING
 
 2) Local access via kubectl port-forward
-   $ kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "valkey.fullname" . }} 6379:{{ .Values.service.port }}
+   $ kubectl -n {{ include "valkey.namespace" . }} port-forward svc/{{ include "valkey.fullname" . }} 6379:{{ .Values.service.port }}
    In another terminal:
    $ valkey-cli -h 127.0.0.1 -p 6379{{ include "valkey.cli.tlsFlagsHint" . }} PING
 {{- end }}
 {{ if eq .Values.service.type "LoadBalancer" }}
 3) External access (LoadBalancer)
-   $ export SERVICE_IP=$(kubectl -n {{ .Release.Namespace }} get svc {{ include "valkey.fullname" . }} -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+   $ export SERVICE_IP=$(kubectl -n {{ include "valkey.namespace" . }} get svc {{ include "valkey.fullname" . }} -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
    $ valkey-cli -h $SERVICE_IP -p {{ .Values.service.port }}{{ include "valkey.cli.tlsFlagsHint" . }} PING
 {{ else if eq .Values.service.type "NodePort" }}
 3) External access (NodePort)
-   $ export NODE_PORT=$(kubectl -n {{ .Release.Namespace }} get svc {{ include "valkey.fullname" . }} -o jsonpath='{.spec.ports[0].nodePort}')
+   $ export NODE_PORT=$(kubectl -n {{ include "valkey.namespace" . }} get svc {{ include "valkey.fullname" . }} -o jsonpath='{.spec.ports[0].nodePort}')
    $ export NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
    $ valkey-cli -h $NODE_IP -p $NODE_PORT{{ include "valkey.cli.tlsFlagsHint" . }} PING
 {{ end }}
@@ -194,7 +194,7 @@ valkey> GET foo
 - Storage class: {{ .Values.persistence.storageClass }}
 {{- end }}
 - To see PVCs:
-  $ kubectl -n {{ .Release.Namespace }} get pvc -l app.kubernetes.io/instance={{ .Release.Name }}
+  $ kubectl -n {{ include "valkey.namespace" . }} get pvc -l app.kubernetes.io/instance={{ .Release.Name }}
 {{- else }}
 {{ if .Values.persistence.enabled -}}
 {{ if and .Values.persistence.hostPath (not .Values.persistence.existingClaim) (not .Values.persistence.size) -}}
@@ -203,7 +203,7 @@ valkey> GET foo
 - Persistence is ENABLED, using the existing PVC `{{ .Values.persistence.existingClaim }}`.
 {{ else -}}
 - Persistence is ENABLED. To see it:
-  $ kubectl -n {{ .Release.Namespace }} get pvc -l app.kubernetes.io/instance={{ .Release.Name }},app.kubernetes.io/name={{ include "valkey.name" . }}
+  $ kubectl -n {{ include "valkey.namespace" . }} get pvc -l app.kubernetes.io/instance={{ .Release.Name }},app.kubernetes.io/name={{ include "valkey.name" . }}
 - Note: `persistence.keepOnUninstall={{ .Values.persistence.keepOnUninstall }}` controls whether the PVC is kept on uninstall.
 {{ end -}}
 {{ else -}}

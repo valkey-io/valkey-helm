@@ -8,6 +8,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ include "valkey.fullname" . }}-init-scripts
+  namespace: {{ include "valkey.namespace" . | quote }}
   labels:
     {{- include "valkey.labels" . | nindent 4 }}
 data:
@@ -60,7 +61,7 @@ data:
     CONF="${VALKEY_CONFIG_PATH:-/valkey-conf/valkey.conf}"
     MARKER="/data/conf/last-master"
     POD_INDEX=$(pod_index) || exit 1
-    SELF="{{ include "valkey.statefulsetName" . }}-${POD_INDEX}.{{ include "valkey.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+    SELF="{{ include "valkey.statefulsetName" . }}-${POD_INDEX}.{{ include "valkey.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
 
     track_master() {
       # Word splitting is what parses each config line, so keep globbing off:
@@ -135,7 +136,7 @@ data:
 
     # Every Sentinel by its own name. The headless service also lists a Sentinel
     # that is down but not deleted, and a client only tries the first address.
-    SENTINELS="{{ range $i := until (int .Values.sentinel.replicas) }}{{ include "valkey.sentinel.fullname" $ }}-{{ $i }}.{{ include "valkey.sentinel.headlessServiceName" $ }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }} {{ end }}"
+    SENTINELS="{{ range $i := until (int .Values.sentinel.replicas) }}{{ include "valkey.sentinel.fullname" $ }}-{{ $i }}.{{ include "valkey.sentinel.headlessServiceName" $ }}.{{ include "valkey.namespace" $ }}.svc.{{ $.Values.clusterDomain }} {{ end }}"
 
     # Fails when the Sentinel cannot be reached. An error reply still succeeds,
     # so callers check what came back. -t bounds only the connect, so timeout
@@ -431,7 +432,7 @@ data:
     }
 
     POD_INDEX=$(pod_index) || exit 1
-    MASTER_HOST="{{ include "valkey.statefulsetName" . }}-0.{{ include "valkey.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+    MASTER_HOST="{{ include "valkey.statefulsetName" . }}-0.{{ include "valkey.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
     MASTER_PORT="{{ .Values.service.port }}"
 
     # Every pod announces a stable hostname so that peers (and Sentinel) address
@@ -439,12 +440,12 @@ data:
     {
       echo ""
       echo "# Replication announce configuration"
-      echo "replica-announce-ip {{ include "valkey.statefulsetName" . }}-$POD_INDEX.{{ include "valkey.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+      echo "replica-announce-ip {{ include "valkey.statefulsetName" . }}-$POD_INDEX.{{ include "valkey.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
       echo "replica-announce-port {{ .Values.service.port }}"
     } >>"$VALKEY_CONFIG_TMP"
 
     {{- if .Values.sentinel.enabled }}
-    SELF_HOST="{{ include "valkey.statefulsetName" . }}-$POD_INDEX.{{ include "valkey.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+    SELF_HOST="{{ include "valkey.statefulsetName" . }}-$POD_INDEX.{{ include "valkey.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
 
     # Ask the Sentinels that are already running which node is the master.
     # Without this, a pod that lost its volume would fall back to the pod index
@@ -454,7 +455,7 @@ data:
     # this init container, which no probe restarts, forever.
     master_from_sentinels() {
       sentinel_password=$(cat /sentinel-auth/password 2>/dev/null) || return 1
-      peer="{{ include "valkey.sentinel.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+      peer="{{ include "valkey.sentinel.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
       addr=$(REDISCLI_AUTH="$sentinel_password" timeout 5 valkey-cli {{ include "valkey.sentinel.cliTlsFlags" . }} --user sentinel \
         -t 2 -h "$peer" -p {{ .Values.sentinel.port }} \
         sentinel get-master-addr-by-name {{ .Values.sentinel.masterSet }} 2>/dev/null || true)
@@ -481,7 +482,7 @@ data:
       {{- end }}
       i=0
       while [ "$i" -lt "{{ $pods }}" ]; do
-        node="{{ include "valkey.statefulsetName" . }}-${i}.{{ include "valkey.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}"
+        node="{{ include "valkey.statefulsetName" . }}-${i}.{{ include "valkey.headlessServiceName" . }}.{{ include "valkey.namespace" . }}.svc.{{ .Values.clusterDomain }}"
         i=$((i + 1))
         if [ "$node" = "$SELF_HOST" ]; then
           continue

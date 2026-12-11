@@ -1,0 +1,163 @@
+suite: namespace override
+templates:
+  - templates/configmap.yaml
+  - templates/haproxy-configmap.yaml
+  - templates/haproxy-deployment.yaml
+  - templates/haproxy-pdb.yaml
+  - templates/haproxy-service.yaml
+  - templates/init_config.yaml
+  - templates/metrics-svc.yaml
+  - templates/netpolicy.yaml
+  - templates/poddisruptionbudget.yaml
+  - templates/podmonitor.yaml
+  - templates/prometheusrules.yaml
+  - templates/secret.yaml
+  - templates/sentinel-configmap.yaml
+  - templates/sentinel-headless-service.yaml
+  - templates/sentinel-pdb.yaml
+  - templates/sentinel-service.yaml
+  - templates/sentinel-statefulset.yaml
+  - templates/service-headless.yaml
+  - templates/service-read.yaml
+  - templates/service.yaml
+  - templates/serviceaccount.yaml
+  - templates/servicemonitor.yaml
+  - templates/statefulset.yaml
+set:
+  replica.enabled: true
+  replica.replicas: 3
+  persistence.enabled: true
+  persistence.size: 5Gi
+  sentinel.enabled: true
+  sentinel.replicas: 3
+  sentinel.password: test-password
+  sentinel.podDisruptionBudget.enabled: true
+  haproxy.enabled: true
+  haproxy.podDisruptionBudget.enabled: true
+  podDisruptionBudget.enabled: true
+  networkPolicy.enabled: true
+  extraConfig: maxmemory-policy allkeys-lru
+  metrics.enabled: true
+  metrics.podMonitor.enabled: true
+  metrics.serviceMonitor.enabled: true
+  metrics.prometheusRule.enabled: true
+  metrics.prometheusRule.rules:
+    - alert: ValkeyDown
+      expr: redis_up == 0
+tests:
+  - it: should create every resource in the release namespace by default
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: NAMESPACE
+
+  - it: should create every resource in the overridden namespace
+    set:
+      namespaceOverride: custom-namespace
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: custom-namespace
+
+  - it: should point the monitors at the overridden namespace
+    set:
+      namespaceOverride: custom-namespace
+    templates:
+      - templates/podmonitor.yaml
+      - templates/servicemonitor.yaml
+    asserts:
+      - equal:
+          path: spec.namespaceSelector.matchNames[0]
+          value: custom-namespace
+
+  - it: should build the Valkey node addresses from the overridden namespace
+    set:
+      namespaceOverride: custom-namespace
+    template: templates/init_config.yaml
+    asserts:
+      - matchRegex:
+          path: data["init.sh"]
+          pattern: \.custom-namespace\.svc\.
+      - notMatchRegex:
+          path: data["init.sh"]
+          pattern: \.NAMESPACE\.svc\.
+
+  - it: should build the Sentinel addresses from the overridden namespace
+    set:
+      namespaceOverride: custom-namespace
+    template: templates/sentinel-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["sentinel-start.sh"]
+          pattern: \.custom-namespace\.svc\.
+      - notMatchRegex:
+          path: data["sentinel-start.sh"]
+          pattern: \.NAMESPACE\.svc\.
+
+  - it: should build the HAProxy backend addresses from the overridden namespace
+    set:
+      namespaceOverride: custom-namespace
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["haproxy.cfg"]
+          pattern: \.custom-namespace\.svc\.
+      - notMatchRegex:
+          path: data["haproxy.cfg"]
+          pattern: \.NAMESPACE\.svc\.
+
+  - it: should keep the release namespace in the addresses by default
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["haproxy.cfg"]
+          pattern: \.NAMESPACE\.svc\.
+
+  - it: should render a boolean-like namespace override as a string
+    set:
+      namespaceOverride: "true"
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: "true"
+
+  - it: should render a numeric release namespace as a string
+    release:
+      namespace: "123"
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: "123"
+
+  - it: should render a numeric namespace in the monitor selectors as a string
+    release:
+      namespace: "123"
+    templates:
+      - templates/podmonitor.yaml
+      - templates/servicemonitor.yaml
+    asserts:
+      - equal:
+          path: spec.namespaceSelector.matchNames[0]
+          value: "123"
+---
+suite: namespace override notes
+templates:
+  - templates/NOTES.txt
+tests:
+  - it: should keep the release namespace in the helm uninstall hint
+    set:
+      namespaceOverride: custom-namespace
+    asserts:
+      - matchRegexRaw:
+          pattern: helm -n NAMESPACE uninstall
+      - notMatchRegexRaw:
+          pattern: helm -n custom-namespace
+
+  - it: should use the overridden namespace in the kubectl hints
+    set:
+      namespaceOverride: custom-namespace
+    asserts:
+      - matchRegexRaw:
+          pattern: kubectl -n custom-namespace
+      - notMatchRegexRaw:
+          pattern: kubectl -n NAMESPACE
