@@ -5,7 +5,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ include "valkey.fullname" . }}-haproxy
-  namespace: {{ include "valkey.namespace" . }}
+  namespace: {{ include "valkey.namespace" . | quote }}
   labels:
     {{- include "valkey.haproxy.labels" . | nindent 4 }}
   {{- with .Values.workloadAnnotations }}

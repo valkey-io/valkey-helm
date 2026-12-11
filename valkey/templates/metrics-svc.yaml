@@ -3,7 +3,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: {{ include "valkey.fullnameWithSuffix" (list . "metrics") }}
-  namespace: {{ include "valkey.namespace" . }}
+  namespace: {{ include "valkey.namespace" . | quote }}
   labels:
     {{- include "valkey.labels" . | nindent 4 }}
     app.kubernetes.io/component: metrics

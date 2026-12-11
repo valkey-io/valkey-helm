@@ -3,7 +3,7 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: {{ include "valkey.fullname" . }}
-  namespace: {{ include "valkey.namespace" . }}
+  namespace: {{ include "valkey.namespace" . | quote }}
   labels:
     {{- include "valkey.labels" . | nindent 4 }}
 spec:

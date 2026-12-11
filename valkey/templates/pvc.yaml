@@ -7,7 +7,7 @@ kind: PersistentVolumeClaim
 metadata:
   {{- /* The claim name must stay <fullname>, existing releases mount it by name */}}
   name: {{ include "valkey.fullname" . }}
-  namespace: {{ include "valkey.namespace" . }}
+  namespace: {{ include "valkey.namespace" . | quote }}
   labels:
     {{- include "valkey.labels" . | nindent 4 }}
     {{- with $p.labels }}

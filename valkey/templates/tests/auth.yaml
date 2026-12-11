@@ -14,7 +14,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: {{ include "valkey.fullname" . }}-test-auth-generated
-  namespace: {{ include "valkey.namespace" . }}
+  namespace: {{ include "valkey.namespace" . | quote }}
   labels:
     {{- include "valkey.labels" . | nindent 4 }}
   annotations:
@@ -141,7 +141,7 @@ apiVersion: v1
 kind: Pod
 metadata:
   name: {{ include "valkey.fullname" . }}-test-auth-existing
-  namespace: {{ include "valkey.namespace" . }}
+  namespace: {{ include "valkey.namespace" . | quote }}
   labels:
     {{- include "valkey.labels" . | nindent 4 }}
   annotations:

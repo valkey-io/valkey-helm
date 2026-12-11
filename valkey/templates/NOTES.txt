@@ -218,4 +218,4 @@ valkey> GET foo
 {{- end }}
 
 🧹 Uninstall
-$ helm -n {{ include "valkey.namespace" . }} uninstall {{ .Release.Name }}
+$ helm -n {{ .Release.Namespace }} uninstall {{ .Release.Name }}
