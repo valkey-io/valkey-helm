@@ -43,10 +43,19 @@ spec:
       {{- if .Values.metrics.podMonitor.honorLabels }}
       honorLabels: true
       {{- end }}
-      {{- with .Values.metrics.podMonitor.relabelings }}
       relabelings:
+        # Every series carries the ValkeyCluster and ValkeyNode names and the
+        # shard index from the operator's pod labels, so queries can select a
+        # cluster or node without depending on user-set pod labels or pod names.
+        - sourceLabels: [__meta_kubernetes_pod_label_valkey_io_cluster]
+          targetLabel: valkey_cluster
+        - sourceLabels: [__meta_kubernetes_pod_label_app_kubernetes_io_instance]
+          targetLabel: valkey_node
+        - sourceLabels: [__meta_kubernetes_pod_label_valkey_io_shard_index]
+          targetLabel: shard_index
+        {{- with .Values.metrics.podMonitor.relabelings }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
       {{- with .Values.metrics.podMonitor.metricRelabelings }}
       metricRelabelings:
         {{- toYaml . | nindent 8 }}

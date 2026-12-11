@@ -30,6 +30,31 @@ tests:
       - equal:
           path: spec.podMetricsEndpoints[0].port
           value: metrics
+      - equal:
+          path: spec.podMetricsEndpoints[0].relabelings
+          value:
+            - sourceLabels: [__meta_kubernetes_pod_label_valkey_io_cluster]
+              targetLabel: valkey_cluster
+            - sourceLabels: [__meta_kubernetes_pod_label_app_kubernetes_io_instance]
+              targetLabel: valkey_node
+            - sourceLabels: [__meta_kubernetes_pod_label_valkey_io_shard_index]
+              targetLabel: shard_index
+
+  - it: appends user relabelings after the chart's labels
+    set:
+      metrics.podMonitor.enabled: true
+      metrics.podMonitor.relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_node_name]
+          targetLabel: node
+    asserts:
+      - lengthEqual:
+          path: spec.podMetricsEndpoints[0].relabelings
+          count: 4
+      - equal:
+          path: spec.podMetricsEndpoints[0].relabelings[3]
+          value:
+            sourceLabels: [__meta_kubernetes_pod_node_name]
+            targetLabel: node
 
   - it: uses fullnameOverride for name and cluster selector
     set:

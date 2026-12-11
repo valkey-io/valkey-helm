@@ -132,6 +132,16 @@ metrics:
       release: prometheus
 ```
 
+Every scraped series gets three labels copied from the pod labels the operator sets:
+
+| Label | Value | Pod label |
+|-------|-------|-----------|
+| `valkey_cluster` | ValkeyCluster name | `valkey.io/cluster` |
+| `valkey_node` | ValkeyNode name, `<cluster>-<shard>-<node>` | `app.kubernetes.io/instance` |
+| `shard_index` | Shard index | `valkey.io/shard-index` |
+
+Select a cluster with `valkey_cluster="<name>"` instead of a pod label you set yourself. `valkey_node` stays the same when the pod is replaced, while the pod name of a Deployment-backed node changes. Entries in `metrics.podMonitor.relabelings` run after these rules.
+
 Use PodMonitor (not ServiceMonitor): node metrics are on pods, not a dedicated Service. Operator controller metrics stay on the `valkey-operator` chart ServiceMonitor.
 
 ### NetworkPolicy

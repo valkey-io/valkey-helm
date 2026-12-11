@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The PodMonitor adds `valkey_cluster`, `valkey_node` and `shard_index` labels to every series, copied from the operator's `valkey.io/cluster`, `app.kubernetes.io/instance` and `valkey.io/shard-index` pod labels. Entries in `metrics.podMonitor.relabelings` run after them, so a rule of your own that targets one of these labels replaces the value.
+
 ## 0.7.0
 
 ### Changed
