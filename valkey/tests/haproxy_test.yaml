@@ -239,6 +239,33 @@ tests:
           path: spec.ports
           count: 1
 
+  - it: should not render a lifecycle or a grace period by default
+    template: templates/haproxy-deployment.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].lifecycle
+      - notExists:
+          path: spec.template.spec.terminationGracePeriodSeconds
+
+  - it: should render the configured lifecycle and grace period
+    set:
+      haproxy.lifecycle:
+        preStop:
+          sleep:
+            seconds: 5
+      haproxy.terminationGracePeriodSeconds: 40
+    template: templates/haproxy-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].lifecycle
+          value:
+            preStop:
+              sleep:
+                seconds: 5
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 40
+
   - it: should not render a strategy by default
     template: templates/haproxy-deployment.yaml
     asserts:
