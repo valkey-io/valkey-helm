@@ -28,6 +28,9 @@ spec:
     spec:
       {{- include "valkey-operator.imagePullSecrets" . | nindent 6 }}
       serviceAccountName: {{ include "valkey-operator.serviceAccountName" . }}
+      {{- if eq (toString .Values.serviceAccount.automount) "false" }}
+      automountServiceAccountToken: false
+      {{- end }}
       {{- if hasKey .Values "terminationGracePeriodSeconds" }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       {{- end }}
@@ -91,6 +94,14 @@ spec:
         securityContext:
           {{- toYaml . | nindent 10 }}
         {{- end }}
+        {{- with .Values.extraVolumeMounts }}
+        volumeMounts:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+      {{- with .Values.extraVolumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
