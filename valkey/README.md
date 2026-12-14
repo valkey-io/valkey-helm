@@ -640,6 +640,7 @@ Use the `valkey-operator` and `valkey-resources` charts in this repository inste
 | metrics.serviceMonitor.scrapeTimeout | string | `""` |  |
 | metrics.serviceMonitor.targetLimit | bool | `false` |  |
 | nameOverride | string | `""` |  |
+| namespaceOverride | string | `""` |  |
 | networkPolicy.allowExternal | bool | `true` |  |
 | networkPolicy.allowExternalEgress | bool | `true` |  |
 | networkPolicy.annotations | object | `{}` |  |

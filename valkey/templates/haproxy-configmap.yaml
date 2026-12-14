@@ -10,6 +10,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ include "valkey.fullname" . }}-haproxy
+  namespace: {{ include "valkey.namespace" . | quote }}
   labels:
     {{- include "valkey.haproxy.labels" . | nindent 4 }}
 data:
@@ -102,10 +103,10 @@ data:
       # reconnect to the new master instead of holding a read-only one.
       default-server weight 0 check inter {{ .Values.haproxy.config.checkInterval }} fall 1 rise 1 init-addr last,libc,none init-state down resolvers kubernetes on-marked-down shutdown-sessions{{ include "valkey.haproxy.serverTlsOptions" . }}
       {{- range $i := until $pods }}
-      server {{ include "valkey.statefulsetName" $ }}-{{ $i }} {{ include "valkey.statefulsetName" $ }}-{{ $i }}.{{ include "valkey.headlessServiceName" $ }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }}:{{ $port }}{{ include "valkey.haproxy.serverTlsIdentityOptions" (dict "root" $ "index" $i) }}
+      server {{ include "valkey.statefulsetName" $ }}-{{ $i }} {{ include "valkey.statefulsetName" $ }}-{{ $i }}.{{ include "valkey.headlessServiceName" $ }}.{{ include "valkey.namespace" $ }}.svc.{{ $.Values.clusterDomain }}:{{ $port }}{{ include "valkey.haproxy.serverTlsIdentityOptions" (dict "root" $ "index" $i) }}
       {{- end }}
     {{- range $i := until $pods }}
-    {{- $node := printf "%s-%d.%s.%s.svc.%s" (include "valkey.statefulsetName" $) $i (include "valkey.headlessServiceName" $) $.Release.Namespace $.Values.clusterDomain }}
+    {{- $node := printf "%s-%d.%s.%s.svc.%s" (include "valkey.statefulsetName" $) $i (include "valkey.headlessServiceName" $) (include "valkey.namespace" $) $.Values.clusterDomain }}
 
     # Up while a Sentinel names {{ include "valkey.statefulsetName" $ }}-{{ $i }} as the master, one server per Sentinel.
     backend sentinel_master_{{ $i }}
@@ -123,7 +124,7 @@ data:
       timeout check {{ $.Values.haproxy.config.checkTimeout }}
       default-server check inter {{ $.Values.haproxy.config.checkInterval }} fall 1 rise 1 init-addr last,libc,none init-state down resolvers kubernetes{{ include "valkey.haproxy.sentinelTlsOptions" $ }}
       {{- range $j := until $sentinels }}
-      {{- $sentinel := printf "%s-%d.%s.%s.svc.%s" (include "valkey.sentinel.fullname" $) $j (include "valkey.sentinel.headlessServiceName" $) $.Release.Namespace $.Values.clusterDomain }}
+      {{- $sentinel := printf "%s-%d.%s.%s.svc.%s" (include "valkey.sentinel.fullname" $) $j (include "valkey.sentinel.headlessServiceName" $) (include "valkey.namespace" $) $.Values.clusterDomain }}
       server {{ include "valkey.sentinel.fullname" $ }}-{{ $j }} {{ $sentinel }}:{{ $.Values.sentinel.port }}{{ if and $.Values.tls.enabled (eq $.Values.haproxy.tls.verify "required") }} verifyhost {{ $sentinel }}{{ end }}
       {{- end }}
     {{- end }}
