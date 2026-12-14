@@ -216,6 +216,14 @@ valkey> GET foo
     `--set persistence.enabled=true --set persistence.hostPath=/some/path/` to use a hostPath volume.
 {{- end }}
 {{- end }}
+{{- if and .Values.auth.enabled (ne (include "valkey.namespace" .) .Release.Namespace) }}
+
+🧪 Tests
+- The test Pods run in the `{{ include "valkey.namespace" . }}` namespace (namespaceOverride), not in the release namespace.
+  `helm test --logs` reads Pod logs from the release namespace, so it cannot show them. A failed test Pod is kept; read its logs with kubectl:
+  $ helm -n {{ .Release.Namespace }} test {{ .Release.Name }}
+  $ kubectl -n {{ include "valkey.namespace" . }} logs {{ include "valkey.fullname" . }}-test-auth-generated   # or {{ include "valkey.fullname" . }}-test-auth-existing
+{{- end }}
 
 🧹 Uninstall
 $ helm -n {{ .Release.Namespace }} uninstall {{ .Release.Name }}

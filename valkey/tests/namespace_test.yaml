@@ -161,3 +161,35 @@ tests:
           pattern: kubectl -n custom-namespace
       - notMatchRegexRaw:
           pattern: kubectl -n NAMESPACE
+
+  - it: should explain how to read the test Pod logs when the namespace is overridden
+    set:
+      namespaceOverride: custom-namespace
+      auth.enabled: true
+      auth.aclUsers:
+        default:
+          permissions: "~* &* +@all"
+          password: "default-password"
+    asserts:
+      - matchRegexRaw:
+          pattern: helm -n NAMESPACE test RELEASE-NAME
+      - matchRegexRaw:
+          pattern: kubectl -n custom-namespace logs RELEASE-NAME-valkey-test-auth-generated
+
+  - it: should not print the test log hint without a namespace override
+    set:
+      auth.enabled: true
+      auth.aclUsers:
+        default:
+          permissions: "~* &* +@all"
+          password: "default-password"
+    asserts:
+      - notMatchRegexRaw:
+          pattern: helm test --logs
+
+  - it: should not print the test log hint when auth is disabled
+    set:
+      namespaceOverride: custom-namespace
+    asserts:
+      - notMatchRegexRaw:
+          pattern: helm test --logs
