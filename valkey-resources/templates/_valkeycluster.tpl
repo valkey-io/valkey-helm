@@ -51,10 +51,11 @@ serviceAccountName wins, but with serviceAccount.create it must match.
 {{- $spec := .spec }}
 {{- $root := .root }}
 {{- $sa := $root.Values.serviceAccount }}
-{{- $chartName := include "valkey-resources.serviceAccountName" $root }}
+{{- /* Render the chart's name only where it is used: serviceAccount.name can hold a template that fails when unused */}}
 {{- if and (or $sa.create $sa.name) (not (hasKey $spec "serviceAccountName")) }}
-{{- $_ := set $spec "serviceAccountName" $chartName }}
+{{- $_ := set $spec "serviceAccountName" (include "valkey-resources.serviceAccountName" $root) }}
 {{- else if $sa.create }}
+{{- $chartName := include "valkey-resources.serviceAccountName" $root }}
 {{- $specName := tpl (toString $spec.serviceAccountName) $root }}
 {{- if ne $specName $chartName }}
 {{- fail (printf "cluster.spec.serviceAccountName is %q, so the ServiceAccount %q that serviceAccount.create renders would go unused: remove one of them, or set serviceAccount.name to match" $specName $chartName) }}
