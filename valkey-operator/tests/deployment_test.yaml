@@ -88,3 +88,61 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].args[-1]
           value: --default-valkey-image=valkey/valkey:9.1.3
+
+  - it: should render no volumes, volumeMounts or automountServiceAccountToken by default
+    asserts:
+      - notExists:
+          path: spec.template.spec.volumes
+      - notExists:
+          path: spec.template.spec.containers[0].volumeMounts
+      - notExists:
+          path: spec.template.spec.automountServiceAccountToken
+
+  - it: should set automountServiceAccountToken false on the pod when serviceAccount.automount is false
+    set:
+      serviceAccount.automount: false
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+
+  - it: should not set automountServiceAccountToken when reused values have no serviceAccount.automount
+    set:
+      serviceAccount.automount: null
+    asserts:
+      - notExists:
+          path: spec.template.spec.automountServiceAccountToken
+
+  - it: should render extraVolumes on the pod and extraVolumeMounts on the manager container
+    set:
+      serviceAccount.automount: false
+      extraVolumes:
+        - name: kube-api-access
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3607
+      extraVolumeMounts:
+        - name: kube-api-access
+          mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+          readOnly: true
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes
+          value:
+            - name: kube-api-access
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      expirationSeconds: 3607
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: kube-api-access
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: manager

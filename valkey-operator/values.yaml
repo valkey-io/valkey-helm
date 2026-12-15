@@ -35,7 +35,10 @@ serviceAccount:
   annotations: {}
   # Labels to add to the service account
   labels: {}
-  # Whether to automount the service account token
+  # Whether to automount the service account token. When false, the operator
+  # pod also sets automountServiceAccountToken: false, and the operator needs
+  # the token mounted through extraVolumes and extraVolumeMounts to reach the
+  # Kubernetes API. See "Mounting the ServiceAccount token explicitly" in the README.
   automount: true
 
 rbac:
@@ -141,6 +144,12 @@ topologySpreadConstraints: []
 # Assign a PriorityClass to protect the operator from eviction under resource pressure
 # priorityClassName: system-cluster-critical
 priorityClassName: ""
+
+# Additional volumes for the operator pod
+extraVolumes: []
+
+# Additional volume mounts for the manager container
+extraVolumeMounts: []
 
 # Annotations for pods
 podAnnotations: {}

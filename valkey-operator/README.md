@@ -52,6 +52,9 @@ See [values.yaml](values.yaml) for the full list of configurable parameters.
 | `image.tag` | Operator image tag | `""` (uses `.Chart.AppVersion`) |
 | `replicaCount` | Number of operator replicas | `1` |
 | `serviceAccount.create` | Create a ServiceAccount | `true` |
+| `serviceAccount.automount` | Automount the ServiceAccount token. When `false`, the pod also sets `automountServiceAccountToken: false`; mount the token with `extraVolumes` and `extraVolumeMounts` | `true` |
+| `extraVolumes` | Additional volumes for the operator pod | `[]` |
+| `extraVolumeMounts` | Additional volume mounts for the manager container | `[]` |
 | `rbac.create` | Create the operator manager ClusterRole and its binding (a ClusterRoleBinding, or RoleBindings with `rbac.namespaced`) and the aggregated admin/editor/viewer ClusterRoles | `true` |
 | `rbac.namespaced` | Bind the manager ClusterRole with a RoleBinding in each namespace in `manager.watchNamespaces` instead of a ClusterRoleBinding. Requires a non-empty `manager.watchNamespaces` | `false` |
 | `manager.leaderElection.enabled` | Enable leader election | `true` |
@@ -86,6 +89,41 @@ See [values.yaml](values.yaml) for the full list of configurable parameters.
 | `resources.limits.memory` | Memory limit | `128Mi` |
 | `resources.requests.cpu` | CPU request | `10m` |
 | `resources.requests.memory` | Memory request | `64Mi` |
+
+### Mounting the ServiceAccount token explicitly
+
+Some clusters require `automountServiceAccountToken: false` on every pod and reject pods that rely on the automatic token mount. The operator still needs a token to reach the Kubernetes API, so turn the automount off and mount a projected token yourself. This is the same volume Kubernetes adds when it automounts:
+
+```yaml
+serviceAccount:
+  automount: false
+
+extraVolumes:
+  - name: kube-api-access
+    projected:
+      defaultMode: 0444
+      sources:
+        - serviceAccountToken:
+            path: token
+            expirationSeconds: 3607
+        - configMap:
+            name: kube-root-ca.crt
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - downwardAPI:
+            items:
+              - path: namespace
+                fieldRef:
+                  fieldPath: metadata.namespace
+
+extraVolumeMounts:
+  - name: kube-api-access
+    mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+    readOnly: true
+```
+
+With `serviceAccount.automount: false` and no such volume, the operator has no credentials and does not start.
 
 ### Network policy
 
