@@ -16,10 +16,12 @@ With an older Helm, add the metadata before upgrading, with your release name an
 
 ```console
 for crd in valkeyclusters.valkey.io valkeynodes.valkey.io; do
-  kubectl label crd "$crd" app.kubernetes.io/managed-by=Helm
-  kubectl annotate crd "$crd" meta.helm.sh/release-name=<release-name> meta.helm.sh/release-namespace=<release-namespace>
+  kubectl label --overwrite crd "$crd" app.kubernetes.io/managed-by=Helm
+  kubectl annotate --overwrite crd "$crd" meta.helm.sh/release-name=<release-name> meta.helm.sh/release-namespace=<release-namespace>
 done
 ```
+
+`--overwrite` lets the same commands re-point CRDs that an earlier release kept, for example before installing under a different release name or namespace.
 
 Then upgrade the chart as usual. The CRDs get `helm.sh/resource-policy: keep` (`crds.keep`), so a later `helm uninstall` leaves them and every ValkeyCluster in place.
 
