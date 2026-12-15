@@ -13,7 +13,7 @@ done
 
 Then upgrade the chart. The CRDs get `helm.sh/resource-policy: keep` (`crds.keep`), so a later `helm uninstall` leaves them and every ValkeyCluster in place.
 
-To keep managing the CRDs yourself, set `crds.enabled: false` instead. The upgrade then leaves the existing CRDs alone and needs no labels or annotations.
+To keep managing the CRDs yourself, set `crds.enabled: false` instead. The upgrade then leaves the existing CRDs alone and needs no labels or annotations. `--skip-crds` no longer leaves the CRDs out, so a release installed with `--skip-crds` must set `crds.enabled: false` before this upgrade.
 
 ## From 0.9.x to 0.10.0
 

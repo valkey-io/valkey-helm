@@ -85,3 +85,20 @@ tests:
       - equal:
           path: metadata.labels["app.kubernetes.io/managed-by"]
           value: Helm
+
+  - it: should use the chart defaults when crds is absent, as with helm upgrade --reuse-values from 0.10.1
+    set:
+      crds: null
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.annotations["helm.sh/resource-policy"]
+          value: keep
+
+  - it: should accept null crds.annotations
+    set:
+      crds.annotations: null
+    asserts:
+      - hasDocuments:
+          count: 2

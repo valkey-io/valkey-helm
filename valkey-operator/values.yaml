@@ -43,14 +43,16 @@ serviceAccount:
 
 crds:
   # Install and upgrade the ValkeyCluster and ValkeyNode CRDs with the chart.
-  # Set to false if you manage the CRDs outside this release.
+  # Set to false if you manage the CRDs outside this release. helm install
+  # --skip-crds has no effect on these CRDs.
   enabled: true
   # Add helm.sh/resource-policy: keep, so that helm uninstall, or setting
   # crds.enabled to false, leaves the CRDs and every ValkeyCluster in place.
   keep: true
-  # Extra annotations for the CRDs. Argo CD ignores helm.sh/resource-policy;
-  # to stop it deleting the CRDs with the Application, set:
-  #   argocd.argoproj.io/sync-options: Delete=false,Prune=false
+  # Extra annotations for the CRDs. Argo CD 2.7+ treats keep like
+  # Delete=false but still prunes the CRDs once they leave the rendered
+  # manifests (for example with enabled: false). To stop that, set:
+  #   argocd.argoproj.io/sync-options: Prune=false
   annotations: {}
 
 rbac:

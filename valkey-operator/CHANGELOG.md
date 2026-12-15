@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The CRDs move from `crds/` to `crd-bases/` and render from `templates/crds.yaml`, so `helm upgrade` upgrades them. New values `crds.enabled` (default `true`), `crds.keep` (default `true`, adds `helm.sh/resource-policy: keep`) and `crds.annotations`. Set `crds.annotations` to `argocd.argoproj.io/sync-options: Delete=false,Prune=false` to stop Argo CD deleting the CRDs with the Application.
+- The CRDs move from `crds/` to `crd-bases/` and render from `templates/crds.yaml`, so `helm upgrade` upgrades them. New values `crds.enabled` (default `true`), `crds.keep` (default `true`, adds `helm.sh/resource-policy: keep`) and `crds.annotations`. `helm install --skip-crds` no longer leaves the CRDs out; set `crds.enabled: false` instead. Under Argo CD, set `crds.annotations` to `argocd.argoproj.io/sync-options: Prune=false` to stop it pruning the CRDs.
 
 > **Note:** A release installed from chart 0.10.1 or earlier needs Helm ownership metadata on its CRDs before the upgrade, or the upgrade fails. See [UPGRADE.md](UPGRADE.md).
 

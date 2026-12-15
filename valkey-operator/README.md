@@ -15,14 +15,18 @@ A Helm chart for deploying the [Valkey Operator](https://github.com/valkey-io/va
 
 ## Upgrading
 
-The chart renders the CRDs from its templates, so `helm upgrade` upgrades them with the operator. Chart 0.9.0 and earlier installed them from `crds/`, which Helm never upgrades; a release installed from one of those charts needs a one-off step before its first upgrade. See [UPGRADE.md](UPGRADE.md) for version-specific instructions.
+The chart renders the CRDs from its templates, so `helm upgrade` upgrades them with the operator. Chart 0.10.1 and earlier installed them from `crds/`, which Helm never upgrades; a release installed from one of those charts needs a one-off step before its first upgrade. See [UPGRADE.md](UPGRADE.md) for version-specific instructions.
 
-The CRDs carry `helm.sh/resource-policy: keep` by default, so `helm uninstall` leaves them and every ValkeyCluster in place. Argo CD ignores that annotation. To stop Argo CD deleting the CRDs, and with them every ValkeyCluster, when the Application is deleted, set:
+The CRDs carry `helm.sh/resource-policy: keep` by default, so `helm uninstall` leaves them and every ValkeyCluster in place. The kept CRDs still carry this release's `meta.helm.sh/release-name` and `meta.helm.sh/release-namespace` annotations. To install the chart again under a different release name or namespace, rerun the `kubectl annotate` command in [UPGRADE.md](UPGRADE.md) with the new values first, or the install fails with `invalid ownership metadata`.
+
+Because the CRDs are templates, `helm install --skip-crds` no longer leaves them out. To manage the CRDs outside the chart, set `crds.enabled: false`.
+
+Argo CD 2.7 and later treats `helm.sh/resource-policy: keep` like `Delete=false`, so the CRDs survive deleting the Application. It still prunes them if they drop out of the rendered manifests, for example after setting `crds.enabled: false`. To stop that, set:
 
 ```yaml
 crds:
   annotations:
-    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd.argoproj.io/sync-options: Prune=false
 ```
 
 ## Installation
