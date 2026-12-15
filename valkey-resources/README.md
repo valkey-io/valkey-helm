@@ -277,6 +277,8 @@ See [`examples/extra-objects.yaml`](examples/extra-objects.yaml).
 
 `values.schema.json` is maintained by hand. When `appVersion` changes, compare the new `valkeyclusters` CRD (`valkey-operator/crds/valkey.io_valkeyclusters.yaml`) with the `cluster.spec` part of the schema, and apply each added, removed or changed field to both the schema and the commented listing in `values.yaml`. Follow the existing rules: every type also allows `null`, enums list `null`, operator-owned objects set `"additionalProperties": false`, and Kubernetes types embedded in the spec (`resources`, `containers`, `imagePullSecrets`, `podSecurityContext`, `exporter.resources`, `exporter.securityContext`, `scheduling.affinity`, `scheduling.tolerations`, `scheduling.topologySpreadConstraints`, `scheduling.nodeSelector`, `podMetadata.labels`, `podMetadata.annotations`, `config`) stay open objects or arrays. Leave out the CRD's `pattern`s, because Helm validates templated strings before `tpl` renders them.
 
+For each top-level `spec` field the CRD adds, also add a block to `templates/valkeycluster.yaml` and the field's name to the `omit` list at its end. Until then the field still renders, through that catch-all.
+
 ## Uninstall
 
 ```bash

@@ -19,5 +19,90 @@ metadata:
 {{- include "valkey-resources.spec.replicas" $ctx }}
 {{- include "valkey-resources.spec.serviceAccount" $ctx }}
 {{- include "valkey-resources.spec.usersSecret" $ctx }}
+{{- /*
+One block per ValkeyCluster.spec field, in the order values.yaml lists them.
+hasKey, not with, so that 0, false and "" set through the escape hatch still
+render. String values go through tpl. A field the CRD gained after this
+template was written renders through the catch-all at the end.
+*/}}
 spec:
-  {{- tpl (toYaml $spec) . | nindent 2 }}
+  {{- if hasKey $spec "shards" }}
+  shards: {{ tpl (toYaml $spec.shards) $ }}
+  {{- end }}
+  {{- if hasKey $spec "replicasPerShard" }}
+  replicasPerShard: {{ tpl (toYaml $spec.replicasPerShard) $ }}
+  {{- end }}
+  {{- if hasKey $spec "replicas" }}
+  replicas: {{ tpl (toYaml $spec.replicas) $ }}
+  {{- end }}
+  {{- if hasKey $spec "image" }}
+  image: {{ tpl (toYaml $spec.image) $ }}
+  {{- end }}
+  {{- if hasKey $spec "persistence" }}
+  persistence:
+    {{- tpl (toYaml $spec.persistence) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "resources" }}
+  resources:
+    {{- tpl (toYaml $spec.resources) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "config" }}
+  config:
+    {{- tpl (toYaml $spec.config) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "exporter" }}
+  exporter:
+    {{- tpl (toYaml $spec.exporter) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "networking" }}
+  networking:
+    {{- tpl (toYaml $spec.networking) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "acl" }}
+  acl:
+    {{- tpl (toYaml $spec.acl) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "scheduling" }}
+  scheduling:
+    {{- tpl (toYaml $spec.scheduling) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "podMetadata" }}
+  podMetadata:
+    {{- tpl (toYaml $spec.podMetadata) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "podSecurityContext" }}
+  podSecurityContext:
+    {{- tpl (toYaml $spec.podSecurityContext) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "probes" }}
+  probes:
+    {{- tpl (toYaml $spec.probes) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "podDisruptionBudget" }}
+  podDisruptionBudget:
+    {{- tpl (toYaml $spec.podDisruptionBudget) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "serviceAccountName" }}
+  serviceAccountName: {{ tpl (toYaml $spec.serviceAccountName) $ }}
+  {{- end }}
+  {{- if hasKey $spec "imagePullSecrets" }}
+  imagePullSecrets:
+    {{- tpl (toYaml $spec.imagePullSecrets) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "containers" }}
+  containers:
+    {{- tpl (toYaml $spec.containers) $ | nindent 4 }}
+  {{- end }}
+  {{- if hasKey $spec "terminationGracePeriodSeconds" }}
+  terminationGracePeriodSeconds: {{ tpl (toYaml $spec.terminationGracePeriodSeconds) $ }}
+  {{- end }}
+  {{- if hasKey $spec "workloadType" }}
+  workloadType: {{ tpl (toYaml $spec.workloadType) $ }}
+  {{- end }}
+  {{- if hasKey $spec "users" }}
+  users:
+    {{- tpl (toYaml $spec.users) $ | nindent 4 }}
+  {{- end }}
+  {{- with omit $spec "shards" "replicasPerShard" "replicas" "image" "persistence" "resources" "config" "exporter" "networking" "acl" "scheduling" "podMetadata" "podSecurityContext" "probes" "podDisruptionBudget" "serviceAccountName" "imagePullSecrets" "containers" "terminationGracePeriodSeconds" "workloadType" "users" }}
+  {{- tpl (toYaml .) $ | nindent 2 }}
+  {{- end }}

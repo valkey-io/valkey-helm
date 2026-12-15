@@ -873,3 +873,33 @@ tests:
           value: 2
       - notExists:
           path: spec.replicasPerShard
+
+  - it: renders a spec field the template does not list
+    release:
+      name: rel
+    set:
+      cluster.additionalSpec:
+        someNewField:
+          name: "{{ .Release.Name }}-x"
+    asserts:
+      - equal:
+          path: spec.someNewField
+          value:
+            name: rel-x
+      - equal:
+          path: spec.shards
+          value: 3
+
+  - it: renders a templated scalar field
+    release:
+      name: rel
+    set:
+      cluster.spec.workloadType: StatefulSet
+      cluster.spec.serviceAccountName: "{{ .Release.Name }}-sa"
+    asserts:
+      - equal:
+          path: spec.serviceAccountName
+          value: rel-sa
+      - equal:
+          path: spec.workloadType
+          value: StatefulSet
