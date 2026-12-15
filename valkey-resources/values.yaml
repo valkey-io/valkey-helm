@@ -152,8 +152,6 @@ cluster:
     # exporter:
     #   # Enable or disable the sidecar. Enabled when unset.
     #   enabled: true
-    #   # Override the default exporter image.
-    #   image: oliver006/redis_exporter:v1.88.0
     #   # Exporter image, used as written. Overrides cluster.exporter.image
     #   # and global.imageRegistry.
     #   image: oliver006/redis_exporter:v1.88.0
