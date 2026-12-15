@@ -2,6 +2,10 @@
 Steps that build the ValkeyCluster spec. templates/valkeycluster.yaml calls
 them in order on a deep copy of cluster.spec. Each step changes dict "spec" in
 place and outputs nothing. Call with (dict "spec" $spec "root" $).
+
+Order: spec.additional runs first, because every later step reads the merged
+spec and must see values set through the escape hatch. The other steps read
+fields no other step writes, so their order among themselves is free.
 */}}
 
 {{/*
