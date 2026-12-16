@@ -201,6 +201,22 @@ With this setting the chart:
 
 Rendering fails when `manager.watchNamespaces` is empty or an entry renders as an empty name. Each watched namespace must exist before you install or upgrade the release. When you switch an existing release to `rbac.namespaced: true`, `helm upgrade` removes the release's manager ClusterRoleBinding. The aggregated ClusterRoles below and the metrics RBAC keep their current behavior.
 
+### Multiple operator installations
+
+Several releases of the chart can share a cluster when each watches its own namespaces, set with `manager.watchNamespaces` and `rbac.namespaced`. The CRDs are cluster-scoped, so only one release can install them. Every other release sets `crds.enabled: false`, or its install fails with `invalid ownership metadata`:
+
+```yaml
+crds:
+  enabled: false
+manager:
+  watchNamespaces:
+    - team-b
+rbac:
+  namespaced: true
+```
+
+Every operator runs against the CRDs that one release installs, so that release should run the newest chart version. Upgrade it first.
+
 ### Aggregated ClusterRoles
 
 When `rbac.create` is enabled (the default), the chart also ships three aggregated
