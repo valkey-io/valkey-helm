@@ -1,5 +1,56 @@
 # Upgrading the valkey-resources chart
 
+## From 0.7.x
+
+### Images in the ValkeyCluster
+
+**What changed:** the chart now renders `spec.image` and `spec.exporter.image` from `cluster.image` and `cluster.exporter.image`. Before, both were empty and the operator used its default images.
+
+**Who is affected:**
+
+- With the valkey-operator chart's default images (`valkey/valkey:9.0.0` and `oliver006/redis_exporter:v1.88.0`), nothing rolls. The chart defaults produce the same strings.
+- With other operator default images, the new `spec.image` differs from what the pods run, and the pods roll. Before upgrading, set `cluster.image` and `cluster.exporter.image` to the images the cluster runs now.
+- Releases upgraded with `helm upgrade --reuse-values` keep the old behaviour: `cluster.image` is absent, so no `spec.image` is rendered. The chart defaults are absent too, so to opt in, set `repository` and `tag` (or `sha`) for both `cluster.image` and `cluster.exporter.image`:
+
+  ```yaml
+  cluster:
+    image:
+      repository: valkey/valkey
+      tag: "9.0.0"
+    exporter:
+      image:
+        repository: oliver006/redis_exporter
+        tag: v1.88.0
+  ```
+
+- Releases where valkey-resources is a subchart of a parent that already sets `global.imageRegistry`. The parent's value now reaches this chart, so on upgrade `spec.image` becomes `<mirror>/valkey/valkey:9.0.0` and the pods roll. The roll stalls if the mirror lacks the image. The valkey-operator chart does not apply `global.imageRegistry` to its `manager.defaultImages`, so the pods ran the unprefixed images until now. To keep them, set `cluster.spec.image` and `cluster.spec.exporter.image` to the current image strings under the subchart's key. `global.imageRegistry` does not change these:
+
+  ```yaml
+  cluster:
+    spec:
+      image: valkey/valkey:9.0.0
+      exporter:
+        image: oliver006/redis_exporter:v1.88.0
+  ```
+
+**How to configure:**
+
+```yaml
+cluster:
+  image:
+    repository: valkey/valkey
+    tag: "8.1.0"
+  exporter:
+    image:
+      tag: v1.80.0
+```
+
+### Empty image strings in the escape hatch
+
+**What changed:** `cluster.additionalSpec` and `cluster.additionalSpecString` still win on conflict, but an empty string for `image` or `exporter.image` now counts as unset, and `cluster.image` or `cluster.exporter.image` applies.
+
+**Who is affected:** values that set `image: ""` in the escape hatch to clear the image. To let the operator pick the image again, set `cluster.image: null` for Valkey or `cluster.exporter.image: null` for the exporter.
+
 ## From 0.6.x
 
 ### Operator v0.10.0 and user Secrets
