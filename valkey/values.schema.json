@@ -903,6 +903,9 @@
                 "downAfterMilliseconds": {
                     "type": "integer"
                 },
+                "enableDefaultUser": {
+                    "type": "boolean"
+                },
                 "enabled": {
                     "type": "boolean"
                 },
