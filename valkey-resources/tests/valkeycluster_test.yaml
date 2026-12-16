@@ -252,6 +252,17 @@ tests:
           path: spec.serviceAccountName
           value: other
 
+  - it: does not render serviceAccount.name when an explicit serviceAccountName makes it unused
+    set:
+      serviceAccount:
+        create: false
+        name: '{{ required "missing shared account" .Values.extraValues.sharedAccount }}'
+      cluster.spec.serviceAccountName: existing
+    asserts:
+      - equal:
+          path: spec.serviceAccountName
+          value: existing
+
   - it: fails when a created ServiceAccount would go unused
     set:
       fullnameOverride: mt
