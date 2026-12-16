@@ -59,6 +59,8 @@ cluster:
 
 **How to configure:** there is no per-chart opt-out. Plan the upgrade for the roll, or remove `global.imagePullSecrets` from the parent, which removes it from every subchart.
 
+`global.imagePullSecrets` takes Secret names only, as in the valkey and valkey-operator charts. A parent that sets `{name: x}` entries now fails schema validation on upgrade, before anything rolls. Change those entries to names, such as `[regcred]`, before upgrading.
+
 ## From 0.6.x
 
 ### Operator v0.10.0 and user Secrets
