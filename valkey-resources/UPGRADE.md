@@ -49,7 +49,7 @@ cluster:
 
 **What changed:** `cluster.additionalSpec` and `cluster.additionalSpecString` still win on conflict, but an empty string for `image` or `exporter.image` now counts as unset, and `cluster.image` or `cluster.exporter.image` applies.
 
-**Who is affected:** values that set `image: ""` in the escape hatch to clear the image. To let the operator pick the image again, set `cluster.image` (or `cluster.exporter.image`) to the image you want instead.
+**Who is affected:** values that set `image: ""` in the escape hatch to clear the image. To let the operator pick the image again, set `cluster.image: null` for Valkey or `cluster.exporter.image: null` for the exporter.
 
 ## From 0.6.x
 
