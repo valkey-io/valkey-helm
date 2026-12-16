@@ -2,8 +2,9 @@ global:
   # Registry prefix for every image this chart renders. Overrides the
   # registry of each image below. Parent charts can set it for all subcharts.
   imageRegistry: ""
-  # Pull Secrets added to the cluster's imagePullSecrets, as names or {name: x}.
-  # A name already in cluster.spec.imagePullSecrets is not added twice.
+  # Names of pull Secrets added to the cluster's imagePullSecrets. A name
+  # already in cluster.spec.imagePullSecrets is not added twice. Names only, as
+  # in the valkey and valkey-operator charts, which share this value as subcharts.
   imagePullSecrets: []
 
 # Override the app.kubernetes.io/name label (defaults to the chart name)

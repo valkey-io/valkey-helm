@@ -51,8 +51,9 @@ already set in cluster.spec or through the escape hatch wins.
 {{- end }}
 
 {{/*
-Add global.imagePullSecrets to spec.imagePullSecrets. A name already in the
-list is kept once.
+Add the Secret names in global.imagePullSecrets to spec.imagePullSecrets. A
+name already in the list is kept once. Names are compared after tpl, which the
+final render applies to the whole spec.
 */}}
 {{- define "valkey-resources.spec.pullSecrets" -}}
 {{- $spec := .spec }}
@@ -66,14 +67,14 @@ list is kept once.
 {{- $have := dict }}
 {{- range $secret := $secrets }}
 {{- if kindIs "map" $secret }}
-{{- $_ := set $have (toString $secret.name) true }}
+{{- $_ := set $have (tpl (toString $secret.name) $root) true }}
 {{- end }}
 {{- end }}
 {{- range $secret := $globalSecrets }}
-{{- $entry := ternary $secret (dict "name" $secret) (kindIs "map" $secret) }}
-{{- if not (hasKey $have (toString $entry.name)) }}
-{{- $secrets = append $secrets $entry }}
-{{- $_ := set $have (toString $entry.name) true }}
+{{- $name := tpl (toString $secret) $root }}
+{{- if not (hasKey $have $name) }}
+{{- $secrets = append $secrets (dict "name" $secret) }}
+{{- $_ := set $have $name true }}
 {{- end }}
 {{- end }}
 {{- $_ := set $spec "imagePullSecrets" $secrets }}
@@ -83,7 +84,8 @@ list is kept once.
 {{/*
 Apply cluster.image.pullPolicy and cluster.exporter.image.pullPolicy.
 ValkeyCluster has no pull policy field, so the containers patch reaches the
-operator's containers by name. An imagePullPolicy already set on the entry wins.
+operator's containers by name, compared after tpl. An imagePullPolicy already
+set on the entry wins.
 */}}
 {{- define "valkey-resources.spec.pullPolicies" -}}
 {{- $spec := .spec }}
@@ -101,7 +103,7 @@ operator's containers by name. An imagePullPolicy already set on the entry wins.
 {{- end }}
 {{- $found := false }}
 {{- range $container := $containers }}
-{{- if and (kindIs "map" $container) (eq (toString $container.name) $containerName) }}
+{{- if and (kindIs "map" $container) (eq (tpl (toString $container.name) $root) $containerName) }}
 {{- $found = true }}
 {{- if not $container.imagePullPolicy }}
 {{- $_ := set $container "imagePullPolicy" $policy }}

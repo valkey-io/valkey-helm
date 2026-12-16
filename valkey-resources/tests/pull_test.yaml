@@ -23,10 +23,9 @@ tests:
             - name: own
             - name: regcred
 
-  - it: accepts name maps and de-duplicates
+  - it: does not add a name already in the cluster's list
     set:
-      global.imagePullSecrets:
-        - name: regcred
+      global.imagePullSecrets: [regcred]
       cluster.spec.imagePullSecrets:
         - name: regcred
     asserts:
@@ -34,6 +33,39 @@ tests:
           path: spec.imagePullSecrets
           value:
             - name: regcred
+
+  - it: compares templated pull secret names after rendering them
+    set:
+      global.imagePullSecrets: ['{{ "regcred" }}', other]
+      cluster.spec.imagePullSecrets:
+        - name: '{{ "regcred" }}'
+        - name: '{{ "other" }}'
+    asserts:
+      - equal:
+          path: spec.imagePullSecrets
+          value:
+            - name: regcred
+            - name: other
+
+  - it: rejects a pull secret map, which the sibling charts cannot render
+    set:
+      global.imagePullSecrets:
+        - name: regcred
+    asserts:
+      - failedTemplate: {}
+
+  - it: compares a templated container name after rendering it
+    set:
+      cluster.image.pullPolicy: Always
+      cluster.spec.containers:
+        - name: '{{ "server" }}'
+          imagePullPolicy: Never
+    asserts:
+      - equal:
+          path: spec.containers
+          value:
+            - name: server
+              imagePullPolicy: Never
 
   - it: sets the server pull policy
     set:

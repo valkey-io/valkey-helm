@@ -142,7 +142,7 @@ The operator falls back to its own default images (`--default-valkey-image`, `--
 
 `cluster.image.pullPolicy` and `cluster.exporter.image.pullPolicy` set `imagePullPolicy` on the `server` and `metrics-exporter` entries of `spec.containers`. The operator merges those entries by name. An `imagePullPolicy` written on the entry in `cluster.spec.containers` wins. The exporter policy is skipped while `cluster.spec.exporter.enabled` is false.
 
-`global.imagePullSecrets` is a list of Secret names or `{name: x}` maps. The names are appended to `spec.imagePullSecrets` after any in `cluster.spec` and are de-duplicated by name.
+`global.imagePullSecrets` is a list of Secret names, the same form the valkey and valkey-operator charts read when they share a parent. The names are appended to `spec.imagePullSecrets` after any in `cluster.spec` and are de-duplicated by name.
 
 ### Naming
 

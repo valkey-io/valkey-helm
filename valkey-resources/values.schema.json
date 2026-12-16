@@ -11,7 +11,7 @@
         "imageRegistry": {"type": ["string", "null"]},
         "imagePullSecrets": {
           "type": ["array", "null"],
-          "items": {"type": ["string", "object"]}
+          "items": {"type": "string"}
         }
       }
     },
