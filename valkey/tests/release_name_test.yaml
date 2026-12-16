@@ -1,0 +1,24 @@
+suite: release name label
+templates:
+  - templates/service.yaml
+  - templates/sentinel-service.yaml
+  - templates/haproxy-service.yaml
+release:
+  # Read as a bool by YAML when the label is not quoted
+  name: "true"
+set:
+  replica.enabled: true
+  persistence.enabled: true
+  persistence.size: 1Gi
+  sentinel.enabled: true
+  sentinel.password: sentinel-password
+  haproxy.enabled: true
+tests:
+  - it: should keep the instance label a string
+    asserts:
+      - equal:
+          path: metadata.labels["app.kubernetes.io/instance"]
+          value: "true"
+      - equal:
+          path: spec.selector["app.kubernetes.io/instance"]
+          value: "true"
