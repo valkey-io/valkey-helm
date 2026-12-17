@@ -49,6 +49,9 @@ spec:
       {{- if .Values.runtimeClassName }}
       runtimeClassName: {{ .Values.runtimeClassName | quote }}
       {{- end }}
+      {{- if not (kindIs "invalid" .Values.haproxy.terminationGracePeriodSeconds) }}
+      terminationGracePeriodSeconds: {{ .Values.haproxy.terminationGracePeriodSeconds }}
+      {{- end }}
       securityContext:
         {{- toYaml .Values.haproxy.podSecurityContext | nindent 8 }}
       {{- with .Values.haproxy.extraInitContainers }}
@@ -110,6 +113,10 @@ spec:
             httpGet:
               path: /healthz
               port: health
+          {{- with .Values.haproxy.lifecycle }}
+          lifecycle:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           resources:
             {{- toYaml .Values.haproxy.resources | nindent 12 }}
           volumeMounts:

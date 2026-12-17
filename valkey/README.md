@@ -335,6 +335,7 @@ After a failover clients get connection errors until HAProxy sees the new primar
 HAProxy runs 3 pods by default (`haproxy.replicas`), labelled `app.kubernetes.io/name: valkey-haproxy` and `app.kubernetes.io/component: haproxy`.
 Like the Sentinels, they take their own `haproxy.affinity`, `haproxy.topologySpreadConstraints`, `haproxy.podLabels`, `haproxy.podAnnotations`, `haproxy.nodeSelector` and `haproxy.tolerations`, and their own `haproxy.podDisruptionBudget`.
 `haproxy.strategy` sets the Deployment's rollout strategy.
+`haproxy.lifecycle` and `haproxy.terminationGracePeriodSeconds` control the shutdown: HAProxy stops listening as soon as it gets the stop signal, so a `preStop` sleep of a few seconds avoids refused connections while kube-proxy removes the pod from the Service.
 `haproxy.service.trafficDistribution: PreferClose` prefers HAProxy pods in the client's zone, and `replica.service.trafficDistribution` does the same for reads; see [internals](docs/internals.md#zone-aware-routing).
 HAProxy listens on IPv4 only by default; set `haproxy.config.listenIPv6: true` on IPv6-only clusters and on dual stack clusters whose primary family is IPv6.
 
@@ -543,6 +544,7 @@ Use the `valkey-operator` and `valkey-resources` charts in this repository inste
 | haproxy.image.registry | string | `"docker.io"` |  |
 | haproxy.image.repository | string | `"haproxy"` |  |
 | haproxy.image.tag | string | `"3.4.7-alpine"` |  |
+| haproxy.lifecycle | object | `{}` |  |
 | haproxy.nodeSelector | string | `nil` |  |
 | haproxy.podAnnotations | object | `{}` |  |
 | haproxy.podDisruptionBudget.enabled | bool | `false` |  |
@@ -569,6 +571,7 @@ Use the `valkey-operator` and `valkey-resources` charts in this repository inste
 | haproxy.service.trafficDistribution | string | `""` |  |
 | haproxy.service.type | string | `"ClusterIP"` |  |
 | haproxy.strategy | object | `{}` |  |
+| haproxy.terminationGracePeriodSeconds | int | `nil` |  |
 | haproxy.tls.clientCertFile | string | `""` |  |
 | haproxy.tls.verify | string | `"required"` |  |
 | haproxy.tolerations | string | `nil` |  |

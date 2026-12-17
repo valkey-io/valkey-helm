@@ -721,6 +721,24 @@ haproxy:
   # for an extra pod during a rollout.
   strategy: {} # @schema type:object
 
+  # Lifecycle hooks of the HAProxy container. On shutdown HAProxy stops
+  # listening at once, while kube-proxy may still route new connections to the
+  # pod for a moment: they are refused. A preStop sleep keeps it listening
+  # until the endpoint is removed everywhere. Example, Kubernetes 1.30 or later:
+  # preStop:
+  #   sleep:
+  #     seconds: 5
+  # On older clusters, run the image's own sleep instead:
+  # preStop:
+  #   exec:
+  #     command: ["sleep", "5"]
+  lifecycle: {} # @schema type:object
+
+  # Time between the stop signal and SIGKILL, preStop included. Long-lived
+  # connections (pub/sub, blocking pops) are closed when it runs out.
+  # Unset (null) keeps the Kubernetes default of 30 seconds.
+  terminationGracePeriodSeconds: null # @schema type:[integer, null]; minimum:0
+
   # Additional init containers, volumes and volume mounts. Mounts on /tls or
   # /usr/local/etc/haproxy, or below them, are refused.
   extraInitContainers: []
