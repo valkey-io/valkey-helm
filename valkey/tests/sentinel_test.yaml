@@ -324,6 +324,9 @@ tests:
           pattern: 'sentinel sentinel-user sentinel'
       - notMatchRegex:
           path: data["sentinel-start.sh"]
+          pattern: 'user default on'
+      - notMatchRegex:
+          path: data["sentinel-start.sh"]
           pattern: 'protected-mode no'
 
   - it: should authenticate to the nodes and secure the sentinel port
@@ -355,6 +358,45 @@ tests:
       - matchRegex:
           path: data["sentinel-start.sh"]
           pattern: 'sentinel auth-pass \$\{MASTER_SET\} "\$\{MONITOR_PASSWORD_ESCAPED\}"'
+      - matchRegex:
+          path: data["sentinel-start.sh"]
+          pattern: 'sentinel auth-user \$\{MASTER_SET\} replicator'
+
+  - it: should enable the default user on the sentinel port when enableDefaultUser is set
+    set:
+      sentinel.enableDefaultUser: true
+    template: templates/sentinel-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["sentinel-start.sh"]
+          pattern: 'user default on "#\$\{SENTINEL_PASSHASH_ESCAPED\}" ~\* &\* \+@all'
+      - matchRegex:
+          path: data["sentinel-start.sh"]
+          pattern: 'user sentinel on "#\$\{SENTINEL_PASSHASH_ESCAPED\}" ~\* &\* \+@all'
+      - matchRegex:
+          path: data["sentinel-start.sh"]
+          pattern: 'sentinel sentinel-user sentinel'
+      - matchRegex:
+          path: data["sentinel-start.sh"]
+          pattern: 'sentinel sentinel-pass "\$\{SENTINEL_PASSWORD_ESCAPED\}"'
+
+  - it: should keep the monitor credentials when auth is enabled and the default user is on
+    set:
+      sentinel.enableDefaultUser: true
+      auth.enabled: true
+      auth.aclUsers:
+        default:
+          permissions: "~* &* +@all"
+          password: "pw"
+        replicator:
+          permissions: "~* &* +psync +replconf"
+          password: "replpw"
+      replica.replicationUser: replicator
+    template: templates/sentinel-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["sentinel-start.sh"]
+          pattern: 'user default on "#\$\{SENTINEL_PASSHASH_ESCAPED\}"'
       - matchRegex:
           path: data["sentinel-start.sh"]
           pattern: 'sentinel auth-user \$\{MASTER_SET\} replicator'

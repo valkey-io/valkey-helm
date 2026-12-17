@@ -390,6 +390,11 @@ sentinel:
   existingSecret: ""
   passwordKey: "sentinel"
 
+  # Also enable the "default" ACL user on the Sentinel port, carrying the same
+  # password as the "sentinel" user. This is meant for clients that do not
+  # support passing a username, like GitLab.
+  enableDefaultUser: false
+
   # Ask Sentinel to promote a replica before this pod shuts down, so that a
   # rolling update does not leave clients writing to a terminating master.
   preStopFailover: true
