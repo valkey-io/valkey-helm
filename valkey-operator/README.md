@@ -1,6 +1,6 @@
 # valkey-operator
 
-![Version: 1.0.0-rc1](https://img.shields.io/badge/Version-1.0.0--rc1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1.0.0-rc1](https://img.shields.io/badge/AppVersion-v1.0.0--rc1-informational?style=flat-square)
+![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1.0.0](https://img.shields.io/badge/AppVersion-v1.0.0-informational?style=flat-square)
 
 A Helm chart for deploying the [Valkey Operator](https://github.com/valkey-io/valkey-operator) on Kubernetes.
 
@@ -35,8 +35,6 @@ crds:
 helm install valkey-operator valkey/valkey-operator \
   -n valkey-operator-system --create-namespace
 ```
-
-Release candidates are prerelease chart versions, which Helm skips by default. Install one with `--version`, for example `--version 1.0.0-rc1`, or with `--devel`.
 
 This will deploy the operator into the `valkey-operator-system` namespace. By default the operator watches for `ValkeyCluster` resources across all namespaces. Set `manager.watchNamespaces` to restrict it to specific namespaces, and `rbac.namespaced` to restrict its permissions to the same namespaces (see [Namespace-scoped RBAC](#namespace-scoped-rbac)).
 
