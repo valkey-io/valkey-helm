@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
+- Valkey Operator version defaults to v1.0.0. See the [v1.0.0 release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v1.0.0) for the upstream changes.
+- The CRDs are the v1.0.0 CRDs. The ValkeyCluster CRD serves `valkey.io/v1alpha1`, now deprecated, and `valkey.io/v1beta1`, and stores `v1beta1`. The README and install notes use `v1beta1`.
+- New `rbac.aggregateClusterRoles` value, default `true`. When `false`, the admin, editor and viewer ClusterRoles for the Valkey custom resources are created without the labels that aggregate them into the built-in `admin`, `edit` and `view` ClusterRoles, so you bind them to chosen subjects. Values reused from an earlier chart keep the labels. See [Aggregated ClusterRoles](README.md#aggregated-clusterroles).
+- New `extraVolumes` and `extraVolumeMounts` values, for the operator pod and the manager container. With `serviceAccount.automount: false`, the pod now also sets `automountServiceAccountToken: false`, and the operator needs its token mounted through these values. See [Mounting the ServiceAccount token explicitly](README.md#mounting-the-serviceaccount-token-explicitly).
 - The CRDs move from `crds/` to `crd-bases/` and render from `templates/crds.yaml`, so `helm upgrade` upgrades them. New values `crds.enabled` (default `true`), `crds.keep` (default `true`, adds `helm.sh/resource-policy: keep`) and `crds.annotations`. `helm install --skip-crds` no longer leaves the CRDs out; set `crds.enabled: false` instead. Under Argo CD, set `crds.annotations` to `argocd.argoproj.io/sync-options: Prune=false` to stop it pruning the CRDs. With several releases in one cluster, only one installs the CRDs and the others set `crds.enabled: false`.
 
-> **Note:** A release installed from chart 0.10.1 or earlier needs Helm ownership metadata on its CRDs, or the upgrade fails. With Helm 3.17 or later, upgrade once with `--take-ownership`. See [UPGRADE.md](UPGRADE.md).
+> **Note:** A release installed from chart 0.10.1 or earlier needs Helm ownership metadata on its CRDs, or the upgrade fails. With Helm 3.17 or later, upgrade once with `--take-ownership`. `helm rollback` to 0.10.x keeps the 1.0 CRDs. See [UPGRADE.md](UPGRADE.md).
 
 ## 0.10.1
 

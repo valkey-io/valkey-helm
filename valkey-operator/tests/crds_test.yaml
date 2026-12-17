@@ -36,6 +36,25 @@ tests:
       - isNotNull:
           path: spec.versions[0].schema.openAPIV3Schema.properties.spec
 
+  - it: should serve v1alpha1 and v1beta1 ValkeyClusters and store v1beta1
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.versions[0].name
+          value: v1alpha1
+      - equal:
+          path: spec.versions[0].deprecated
+          value: true
+      - equal:
+          path: spec.versions[0].storage
+          value: false
+      - equal:
+          path: spec.versions[1].name
+          value: v1beta1
+      - equal:
+          path: spec.versions[1].storage
+          value: true
+
   - it: should keep the controller-gen annotation
     asserts:
       - equal:

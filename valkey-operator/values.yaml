@@ -101,6 +101,7 @@ manager:
   # Example: set log verbosity
   #   args:
   #     - --zap-log-level=info    # debug, info, error
+  #     - --zap-devel             # console logs at debug level, the default before v1.0.0
   args: []
 
 # Resource limits/requests for the operator container
