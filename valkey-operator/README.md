@@ -15,7 +15,19 @@ A Helm chart for deploying the [Valkey Operator](https://github.com/valkey-io/va
 
 ## Upgrading
 
-Helm does not upgrade CRDs automatically during `helm upgrade`. When upgrading between chart versions that include CRD changes, apply the CRDs manually first. See [UPGRADE.md](UPGRADE.md) for version-specific instructions.
+The chart renders the CRDs from its templates, so `helm upgrade` upgrades them with the operator. Chart 0.10.1 and earlier installed them from `crds/`, which Helm never upgrades; a release installed from one of those charts needs a one-off step before its first upgrade. See [UPGRADE.md](UPGRADE.md) for version-specific instructions.
+
+The CRDs carry `helm.sh/resource-policy: keep` by default, so `helm uninstall` leaves them and every ValkeyCluster in place. The kept CRDs still carry this release's `meta.helm.sh/release-name` and `meta.helm.sh/release-namespace` annotations. To install the chart again under a different release name or namespace, pass `--take-ownership` to that `helm install` (Helm 3.17 or later), or rerun the `kubectl annotate` command in [UPGRADE.md](UPGRADE.md) with the new values first. Otherwise the install fails with `invalid ownership metadata`.
+
+Because the CRDs are templates, `helm install --skip-crds` no longer leaves them out. To manage the CRDs outside the chart, set `crds.enabled: false`.
+
+Argo CD 2.7 and later treats `helm.sh/resource-policy: keep` like `Delete=false`, so the CRDs survive deleting the Application. It still prunes them if they drop out of the rendered manifests, for example after setting `crds.enabled: false`. To stop that, set:
+
+```yaml
+crds:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+```
 
 ## Installation
 
@@ -55,6 +67,9 @@ See [values.yaml](values.yaml) for the full list of configurable parameters.
 | `serviceAccount.automount` | Automount the ServiceAccount token. When `false`, the pod also sets `automountServiceAccountToken: false`; mount the token with `extraVolumes` and `extraVolumeMounts` | `true` |
 | `extraVolumes` | Additional volumes for the operator pod | `[]` |
 | `extraVolumeMounts` | Additional volume mounts for the manager container | `[]` |
+| `crds.enabled` | Install and upgrade the ValkeyCluster and ValkeyNode CRDs with the chart | `true` |
+| `crds.keep` | Add `helm.sh/resource-policy: keep` to the CRDs | `true` |
+| `crds.annotations` | Extra annotations for the CRDs | `{}` |
 | `rbac.create` | Create the operator manager ClusterRole and its binding (a ClusterRoleBinding, or RoleBindings with `rbac.namespaced`) and the aggregated admin/editor/viewer ClusterRoles | `true` |
 | `rbac.namespaced` | Bind the manager ClusterRole with a RoleBinding in each namespace in `manager.watchNamespaces` instead of a ClusterRoleBinding. Requires a non-empty `manager.watchNamespaces` | `false` |
 | `manager.leaderElection.enabled` | Enable leader election | `true` |
@@ -185,6 +200,22 @@ With this setting the chart:
 - keeps the leader-election Role and RoleBinding in the release namespace.
 
 Rendering fails when `manager.watchNamespaces` is empty or an entry renders as an empty name. Each watched namespace must exist before you install or upgrade the release. When you switch an existing release to `rbac.namespaced: true`, `helm upgrade` removes the release's manager ClusterRoleBinding. The aggregated ClusterRoles below and the metrics RBAC keep their current behavior.
+
+### Multiple operator installations
+
+Several releases of the chart can share a cluster when each watches its own namespaces, set with `manager.watchNamespaces` and `rbac.namespaced`. The CRDs are cluster-scoped, so only one release can install them. Every other release sets `crds.enabled: false`, or its install fails with `invalid ownership metadata`:
+
+```yaml
+crds:
+  enabled: false
+manager:
+  watchNamespaces:
+    - team-b
+rbac:
+  namespaced: true
+```
+
+Every operator runs against the CRDs that one release installs, so that release should run the newest chart version. Upgrade it first.
 
 ### Aggregated ClusterRoles
 

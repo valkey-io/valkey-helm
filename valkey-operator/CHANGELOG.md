@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The CRDs move from `crds/` to `crd-bases/` and render from `templates/crds.yaml`, so `helm upgrade` upgrades them. New values `crds.enabled` (default `true`), `crds.keep` (default `true`, adds `helm.sh/resource-policy: keep`) and `crds.annotations`. `helm install --skip-crds` no longer leaves the CRDs out; set `crds.enabled: false` instead. Under Argo CD, set `crds.annotations` to `argocd.argoproj.io/sync-options: Prune=false` to stop it pruning the CRDs. With several releases in one cluster, only one installs the CRDs and the others set `crds.enabled: false`.
+
+> **Note:** A release installed from chart 0.10.1 or earlier needs Helm ownership metadata on its CRDs, or the upgrade fails. With Helm 3.17 or later, upgrade once with `--take-ownership`. See [UPGRADE.md](UPGRADE.md).
+
 ## 0.10.1
 
 - New `rbac.namespaced` value, default `false`. When `true`, the chart binds the manager ClusterRole with a RoleBinding in each namespace in `manager.watchNamespaces` and omits the manager ClusterRoleBinding, so the operator has its manager permissions only in the namespaces it watches. It requires a non-empty `manager.watchNamespaces`, and each of those namespaces must exist before install or upgrade. See [Namespace-scoped RBAC](README.md#namespace-scoped-rbac).
