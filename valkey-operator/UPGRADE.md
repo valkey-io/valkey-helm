@@ -1,6 +1,17 @@
 # Upgrade
 
-## From 0.10.x to the next release
+## From 0.10.x to 1.0.0-rc1
+
+Chart 1.0.0-rc1 installs operator v1.0.0-rc1, a release candidate. Helm skips prerelease charts unless you pass `--version 1.0.0-rc1` or `--devel`. Read the [v1.0.0-rc1 release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v1.0.0-rc1) before upgrading.
+
+### Before upgrading
+
+- Run the check in the [release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v1.0.0-rc1#check-specs) against your ValkeyClusters and fix what it lists. The 1.0 CRD adds rules that a cluster stored by v0.10.0 can already break.
+- The upgrade rolls every ValkeyCluster with the exporter enabled once, one node at a time. If a cluster pins `spec.exporter.image`, it must be `oliver006/redis_exporter` v1.65.0 or later.
+- The operator now logs JSON at info level. To keep the previous console output at debug level, add `--zap-devel` to `manager.args`.
+- If the release sets `image.tag`, the upgrade keeps it. Remove it from your values, or pass `--reuse-values --set image.tag=` with the upgrade.
+
+### CRDs
 
 The CRDs move from `crds/` into the chart's templates, so Helm upgrades them from now on. The CRDs a 0.10.x or earlier release installed from `crds/` carry no Helm ownership metadata, and the upgrade fails with `invalid ownership metadata` until they do.
 
@@ -28,6 +39,22 @@ Then upgrade the chart as usual. The CRDs get `helm.sh/resource-policy: keep` (`
 With several releases of the chart in one cluster, only one of them can own the CRDs. Add the metadata for that release only, and set `crds.enabled: false` on every other release before upgrading it. See [Multiple operator installations](README.md#multiple-operator-installations).
 
 To keep managing the CRDs yourself, set `crds.enabled: false` instead. The upgrade then leaves the existing CRDs alone and needs no labels or annotations. `--skip-crds` no longer leaves the CRDs out, so a release installed with `--skip-crds` must set `crds.enabled: false` before this upgrade.
+
+CRDs you applied by hand, including the v1.0.0-rc1 CRDs from the release notes, also lack this metadata and need the same step.
+
+The ValkeyCluster CRD now serves `valkey.io/v1alpha1`, which is deprecated, and `valkey.io/v1beta1`, and stores `v1beta1`. It is about 600 KB of YAML, more than the 256 KiB annotation that a client-side `kubectl apply` writes. `helm upgrade` does not write that annotation. Argo CD does unless it applies server-side, so under Argo CD set:
+
+```yaml
+crds:
+  annotations:
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false
+```
+
+### Rolling back
+
+`helm rollback` to the 0.10.x revision returns the operator to v0.10.0 and leaves the 1.0 CRDs in place. Chart 0.10.x has no CRD templates, and `crds.keep` stops Helm deleting them. The v0.10.0 operator runs against the 1.0 CRD: it rolls every ValkeyCluster with the exporter enabled once more and logs a `v1alpha1` deprecation warning on each request. A later `helm upgrade` to 1.0.0-rc1 needs no flag.
+
+Do not apply the v0.10.0 CRDs. The API server refuses them once `v1beta1` is in the CRD's `status.storedVersions`, which happens as soon as the 1.0 CRD is applied.
 
 ## From 0.9.x to 0.10.0
 
