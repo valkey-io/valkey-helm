@@ -38,12 +38,12 @@ helm install my-cluster valkey/valkey-resources -n valkey \
 
 ## Notes
 
-- `users-acl.yaml`, `users-secret.yaml` and every `replicasPerShard` need operator v0.9.0+, and this chart version needs v0.10.0+.
+- `users-acl.yaml`, `users-secret.yaml` and every `replicasPerShard` need operator v0.9.0+, and this chart version needs v1.0.0+.
 - Chart defaults leave `node.spread` off (operator default `Disabled`). Production clusters should set `shard` to at least `Preferred`; see `scheduling-node-spread.yaml`.
 - Prefer `node.spread` for hostname / node anti-colocation and `zone.spread` for zone-aware placement over hand-written `topologySpreadConstraints`; the operator owns the emitted constraints. Do not enable two dimensions at the same strength on the same axis (admission rejects duplicate constraints).
 - `zone.spread` and `zone.pinning` are mutually exclusive.
 - Secrets are references unless `usersSecret.create` is set.
-- CRDs come from the `valkey-operator` chart. Helm does not upgrade CRDs automatically.
+- CRDs come from the `valkey-operator` chart, which upgrades them from chart 1.0.0.
 
 ## Follow-up
 

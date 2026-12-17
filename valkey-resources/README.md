@@ -1,6 +1,6 @@
 # valkey-resources
 
-![Version: 0.7.0](https://img.shields.io/badge/Version-0.7.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v0.10.0](https://img.shields.io/badge/AppVersion-v0.10.0-informational?style=flat-square)
+![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v1.0.0](https://img.shields.io/badge/AppVersion-v1.0.0-informational?style=flat-square)
 
 Deploys a single operator managed `ValkeyCluster`. Does not install the operator.
 
@@ -8,9 +8,9 @@ Deploys a single operator managed `ValkeyCluster`. Does not install the operator
 
 * Kubernetes 1.31+
 * Helm 3.5+
-* [valkey-operator](../valkey-operator/) **v0.10.0+** installed (CRDs present)
+* [valkey-operator](../valkey-operator/) chart **1.0.0+** installed (operator v1.0.0 and its CRDs)
 
-Without matching CRDs the API server rejects `ValkeyCluster` on apply. Helm does not upgrade CRDs for you; apply the operator chart CRDs when moving to v0.10.0. See [CHANGELOG.md](CHANGELOG.md) and the operator [v0.10.0](https://github.com/valkey-io/valkey-operator/releases/tag/v0.10.0) notes.
+The chart renders a `valkey.io/v1beta1` ValkeyCluster. The API server rejects it until the CRDs from the valkey-operator chart 1.0.0 are installed, so upgrade that chart first. See [CHANGELOG.md](CHANGELOG.md) and the operator [v1.0.0](https://github.com/valkey-io/valkey-operator/releases/tag/v1.0.0) notes.
 
 ## Install
 
