@@ -71,6 +71,7 @@ See [values.yaml](values.yaml) for the full list of configurable parameters.
 | `crds.keep` | Add `helm.sh/resource-policy: keep` to the CRDs | `true` |
 | `crds.annotations` | Extra annotations for the CRDs | `{}` |
 | `rbac.create` | Create the operator manager ClusterRole and its binding (a ClusterRoleBinding, or RoleBindings with `rbac.namespaced`) and the aggregated admin/editor/viewer ClusterRoles | `true` |
+| `rbac.aggregateClusterRoles` | Aggregate the admin/editor/viewer ClusterRoles into the built-in `admin`, `edit` and `view` ClusterRoles. When `false`, the three ClusterRoles are created without the aggregation labels | `true` |
 | `rbac.namespaced` | Bind the manager ClusterRole with a RoleBinding in each namespace in `manager.watchNamespaces` instead of a ClusterRoleBinding. Requires a non-empty `manager.watchNamespaces` | `false` |
 | `manager.leaderElection.enabled` | Enable leader election | `true` |
 | `manager.watchNamespaces` | Restrict cache to these namespaces (cluster-wide if empty) | `[]` |
@@ -232,6 +233,19 @@ ClusterRoles for the `valkeyclusters` and `valkeynodes` custom resources, follow
 These roll up into the built-in `admin`, `edit`, and `view` ClusterRoles, so cluster
 admins can grant tenants access to the Valkey CRDs without handing out the operator's own
 controller permissions.
+
+Aggregation gives that access to every subject that holds `admin`, `edit` or `view` in a
+namespace. To choose who gets it, set `rbac.aggregateClusterRoles: false`. The chart then
+creates the three ClusterRoles without the aggregation labels, and you bind them to the
+subjects that should manage or read the Valkey custom resources:
+
+```bash
+kubectl create rolebinding valkey-editor -n team-a \
+  --clusterrole=<fullname>-valkey-editor --group=team-a-developers
+```
+
+When you set it to `false` on an existing release, `helm upgrade` removes the labels, and
+Kubernetes removes the Valkey rules from the built-in ClusterRoles.
 
 ## Metrics and RBAC
 

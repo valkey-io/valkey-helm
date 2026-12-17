@@ -60,6 +60,12 @@ rbac:
   # or RoleBindings when namespaced is true) and the aggregated
   # admin/editor/viewer ClusterRoles for the Valkey CRDs
   create: true
+  # Aggregate the admin/editor/viewer ClusterRoles into the built-in admin,
+  # edit and view ClusterRoles, so every subject that holds one of those gets
+  # the matching access to the Valkey custom resources. When false, the three
+  # ClusterRoles are still created, without the aggregation labels: bind them
+  # to the subjects that should manage or read the Valkey custom resources.
+  aggregateClusterRoles: true
   # Scope the manager permissions to the namespaces in manager.watchNamespaces.
   # When true, binds the manager ClusterRole with a RoleBinding in each watched
   # namespace instead of a ClusterRoleBinding. Requires at least one namespace
