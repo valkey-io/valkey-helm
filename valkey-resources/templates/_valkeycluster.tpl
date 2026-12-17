@@ -51,6 +51,74 @@ already set in cluster.spec or through the escape hatch wins.
 {{- end }}
 
 {{/*
+Add the Secret names in global.imagePullSecrets to spec.imagePullSecrets. A
+name already in the list is kept once. Names are compared after tpl, which the
+final render applies to the whole spec.
+*/}}
+{{- define "valkey-resources.spec.pullSecrets" -}}
+{{- $spec := .spec }}
+{{- $root := .root }}
+{{- $globalSecrets := (($root.Values.global | default dict).imagePullSecrets | default list) }}
+{{- if $globalSecrets }}
+{{- $secrets := list }}
+{{- if kindIs "slice" $spec.imagePullSecrets }}
+{{- $secrets = $spec.imagePullSecrets }}
+{{- end }}
+{{- $have := dict }}
+{{- range $secret := $secrets }}
+{{- if kindIs "map" $secret }}
+{{- $_ := set $have (tpl (toString $secret.name) $root) true }}
+{{- end }}
+{{- end }}
+{{- range $secret := $globalSecrets }}
+{{- $name := tpl (toString $secret) $root }}
+{{- if not (hasKey $have $name) }}
+{{- $secrets = append $secrets (dict "name" $secret) }}
+{{- $_ := set $have $name true }}
+{{- end }}
+{{- end }}
+{{- $_ := set $spec "imagePullSecrets" $secrets }}
+{{- end }}
+{{- end }}
+
+{{/*
+Apply cluster.image.pullPolicy and cluster.exporter.image.pullPolicy.
+ValkeyCluster has no pull policy field, so the containers patch reaches the
+operator's containers by name, compared after tpl. An imagePullPolicy already
+set on the entry wins.
+*/}}
+{{- define "valkey-resources.spec.pullPolicies" -}}
+{{- $spec := .spec }}
+{{- $root := .root }}
+{{- $pullPolicies := list (list "server" (($root.Values.cluster.image | default dict).pullPolicy | default "")) (list "metrics-exporter" ((($root.Values.cluster.exporter | default dict).image | default dict).pullPolicy | default "")) }}
+{{- range $pair := $pullPolicies }}
+{{- $containerName := index $pair 0 }}
+{{- $policy := index $pair 1 }}
+{{- /* A disabled exporter has no base container, so a patch entry for it would become an image-less container */}}
+{{- $exporterOff := and (eq $containerName "metrics-exporter") (kindIs "map" $spec.exporter) (kindIs "bool" $spec.exporter.enabled) (not $spec.exporter.enabled) }}
+{{- if and $policy (not $exporterOff) }}
+{{- $containers := list }}
+{{- if kindIs "slice" $spec.containers }}
+{{- $containers = $spec.containers }}
+{{- end }}
+{{- $found := false }}
+{{- range $container := $containers }}
+{{- if and (kindIs "map" $container) (eq (tpl (toString $container.name) $root) $containerName) }}
+{{- $found = true }}
+{{- if not $container.imagePullPolicy }}
+{{- $_ := set $container "imagePullPolicy" $policy }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if not $found }}
+{{- $containers = append $containers (dict "name" $containerName "imagePullPolicy" $policy) }}
+{{- end }}
+{{- $_ := set $spec "containers" $containers }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
 Treat a null replicas or replicasPerShard as unset, which drops a value reused
 from an earlier release. Without either field the operator runs no replicas,
 so default replicasPerShard to 1.
