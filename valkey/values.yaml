@@ -542,6 +542,22 @@ sentinel:
   tolerations: null # @schema type:[array, null]
   topologySpreadConstraints: []
 
+  # DNS policy and resolver options of the Sentinel pods. Sentinel resolves
+  # hostnames in its event loop, so one lost DNS reply stalls it for the
+  # resolver's timeout, 5s by default with glibc. That is above Sentinel's 2s
+  # TILT trigger. The timeout applies to each try, not to the whole lookup:
+  # with the example below one lost reply costs 1s, but several in a row can
+  # still exceed the trigger.
+  #   dnsConfig:
+  #     options:
+  #       - name: timeout
+  #         value: "1"
+  #       - name: attempts
+  #         value: "3"
+  # Leave dnsPolicy empty to use the Kubernetes default (ClusterFirst).
+  dnsPolicy: "" # @schema enum:["", ClusterFirst, ClusterFirstWithHostNet, Default, None]
+  dnsConfig: {}
+
   # PodDisruptionBudget for the Sentinel pods. Without one, a node drain can
   # evict enough Sentinels at once to lose the quorum, and no failover can
   # be authorized until they are back. The chart refuses a budget that lets

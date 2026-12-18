@@ -125,6 +125,62 @@ tests:
             - key: valkey
               operator: Exists
 
+  - it: should not set a DNS policy or config by default
+    template: templates/sentinel-statefulset.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.dnsPolicy
+      - notExists:
+          path: spec.template.spec.dnsConfig
+
+  - it: should render the Sentinel DNS policy and config
+    set:
+      sentinel.dnsPolicy: None
+      sentinel.dnsConfig:
+        nameservers:
+          - 10.96.0.10
+        options:
+          - name: timeout
+            value: "1"
+          - name: attempts
+            value: "3"
+    template: templates/sentinel-statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.dnsPolicy
+          value: None
+      - equal:
+          path: spec.template.spec.dnsConfig
+          value:
+            nameservers:
+              - 10.96.0.10
+            options:
+              - name: timeout
+                value: "1"
+              - name: attempts
+                value: "3"
+
+  - it: should keep the Sentinel DNS settings off the Valkey pods
+    set:
+      sentinel.dnsPolicy: Default
+      sentinel.dnsConfig:
+        options:
+          - name: timeout
+            value: "1"
+    template: templates/statefulset.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.dnsPolicy
+      - notExists:
+          path: spec.template.spec.dnsConfig
+
+  - it: should reject an unknown Sentinel DNS policy
+    set:
+      sentinel.dnsPolicy: Cluster
+    asserts:
+      - failedTemplate:
+          errorPattern: dnsPolicy
+
   - it: should keep the Sentinel values off the Valkey pods
     set:
       sentinel.podLabels:
