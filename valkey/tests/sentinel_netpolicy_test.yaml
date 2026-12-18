@@ -1,0 +1,223 @@
+suite: sentinel network policy
+templates:
+  - templates/sentinel-netpolicy.yaml
+set:
+  networkPolicy.enabled: true
+  replica.enabled: true
+  persistence.enabled: true
+  persistence.size: 1Gi
+  sentinel.enabled: true
+  sentinel.password: secret
+tests:
+  - it: should not render a policy when networkPolicy is disabled
+    set:
+      networkPolicy.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should not render a policy without Sentinel
+    set:
+      sentinel.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should carry the Sentinel labels, networkPolicy.labels and annotations
+    set:
+      commonLabels:
+        team: data
+      networkPolicy.labels:
+        policy-tier: restricted
+        team: overridden
+      networkPolicy.annotations:
+        owner: platform
+    asserts:
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-valkey-sentinel
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: valkey-sentinel
+      - equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: sentinel
+      - equal:
+          path: metadata.labels.policy-tier
+          value: restricted
+      - equal:
+          path: metadata.labels.team
+          value: overridden
+      - equal:
+          path: metadata.annotations.owner
+          value: platform
+
+  - it: should select the Sentinel pods and govern both directions
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/name: valkey-sentinel
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/component: sentinel
+      - equal:
+          path: spec.policyTypes
+          value:
+            - Ingress
+            - Egress
+
+  - it: should admit any client on the Sentinel port and allow all egress by default
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - ports:
+                - port: 26379
+      - equal:
+          path: spec.egress
+          value:
+            - {}
+
+  - it: should follow sentinel.port and service.port
+    set:
+      sentinel.port: 26380
+      service.port: 6380
+      networkPolicy.allowExternalEgress: false
+    asserts:
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 26380
+      - equal:
+          path: spec.egress[1].ports[0].port
+          value: 6380
+      - equal:
+          path: spec.egress[2].ports[0].port
+          value: 26380
+
+  # The Valkey pods ask Sentinel for the master from their init container and
+  # preStop hook, and the Sentinels talk to each other on the same port.
+  - it: should admit labelled clients and this release's pods when allowExternal is false
+    release:
+      name: rn
+    set:
+      networkPolicy.allowExternal: false
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  rn-valkey-client: "true"
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: valkey
+                  app.kubernetes.io/instance: rn
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: valkey-sentinel
+                  app.kubernetes.io/instance: rn
+                  app.kubernetes.io/component: sentinel
+
+  - it: should admit this release's HAProxy pods when allowExternal is false
+    set:
+      networkPolicy.allowExternal: false
+      haproxy.enabled: true
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: valkey-haproxy
+                app.kubernetes.io/instance: RELEASE-NAME
+                app.kubernetes.io/component: haproxy
+
+  - it: should admit the namespaces matched by ingressNSMatchLabels when allowExternal is false
+    set:
+      networkPolicy.allowExternal: false
+      networkPolicy.ingressNSMatchLabels:
+        kubernetes.io/metadata.name: my-app
+      networkPolicy.ingressNSPodMatchLabels:
+        role: client
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: my-app
+            podSelector:
+              matchLabels:
+                role: client
+
+  - it: should limit egress to DNS, the Valkey pods and the other Sentinels when allowExternalEgress is false
+    set:
+      networkPolicy.allowExternalEgress: false
+    asserts:
+      - equal:
+          path: spec.egress
+          value:
+            - ports:
+                - port: 53
+                  protocol: UDP
+                - port: 53
+                  protocol: TCP
+            - ports:
+                - port: 6379
+              to:
+                - podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: valkey
+                      app.kubernetes.io/instance: RELEASE-NAME
+            - ports:
+                - port: 26379
+              to:
+                - podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: valkey-sentinel
+                      app.kubernetes.io/instance: RELEASE-NAME
+                      app.kubernetes.io/component: sentinel
+
+  # networkPolicy.extraIngress and extraEgress are written for the Valkey
+  # pods; the Sentinel policy has its own.
+  - it: should add networkPolicy.sentinel extra rules, not the Valkey ones
+    set:
+      networkPolicy.extraIngress:
+        - ports:
+            - port: 8080
+      networkPolicy.sentinel.extraIngress:
+        - ports:
+            - port: 9355
+      networkPolicy.sentinel.extraEgress:
+        - to:
+            - ipBlock:
+                cidr: 10.0.0.0/8
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            ports:
+              - port: 9355
+      - notContains:
+          path: spec.ingress
+          content:
+            ports:
+              - port: 8080
+      - contains:
+          path: spec.egress
+          content:
+            to:
+              - ipBlock:
+                  cidr: 10.0.0.0/8
+
+  # helm upgrade --reuse-values keeps the previous release's values, which
+  # have no networkPolicy.sentinel.
+  - it: should render from values that lack networkPolicy.sentinel
+    set:
+      networkPolicy.sentinel: null
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - ports:
+                - port: 26379

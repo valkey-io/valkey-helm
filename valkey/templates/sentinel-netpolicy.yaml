@@ -1,0 +1,89 @@
+{{- if and .Values.networkPolicy.enabled .Values.replica.enabled .Values.sentinel.enabled }}
+{{- $np := .Values.networkPolicy }}
+{{- /* Values carried over by helm upgrade --reuse-values may have no
+       networkPolicy.sentinel */}}
+{{- $npSentinel := $np.sentinel | default dict }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "valkey.sentinel.fullname" . }}
+  labels:
+    {{- mustMergeOverwrite (include "valkey.sentinel.labels" . | fromYaml) ($np.labels | default dict) | toYaml | nindent 4 }}
+  {{- with $np.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "valkey.sentinel.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - port: {{ .Values.sentinel.port }}
+      {{- if not $np.allowExternal }}
+      from:
+        # Pods labelled as clients of this release, which ask Sentinel for the
+        # master before connecting to it
+        - podSelector:
+            matchLabels:
+              {{ include "valkey.networkPolicy.clientLabel" . }}: "true"
+        # The Valkey pods ask Sentinel for the master from their init
+        # container and preStop hook
+        - podSelector:
+            matchLabels:
+              {{- include "valkey.selectorLabels" . | nindent 14 }}
+        # The Sentinels talk to each other
+        - podSelector:
+            matchLabels:
+              {{- include "valkey.sentinel.selectorLabels" . | nindent 14 }}
+        {{- if .Values.haproxy.enabled }}
+        # HAProxy asks Sentinel for the master
+        - podSelector:
+            matchLabels:
+              {{- include "valkey.haproxy.selectorLabels" . | nindent 14 }}
+        {{- end }}
+        {{- with $np.ingressNSMatchLabels }}
+        - namespaceSelector:
+            matchLabels:
+              {{- toYaml . | nindent 14 }}
+          {{- with $np.ingressNSPodMatchLabels }}
+          podSelector:
+            matchLabels:
+              {{- toYaml . | nindent 14 }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
+    {{- with $npSentinel.extraIngress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  egress:
+    {{- if $np.allowExternalEgress }}
+    - {}
+    {{- else }}
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Sentinel monitors and reconfigures the Valkey pods
+    - ports:
+        - port: {{ .Values.service.port }}
+      to:
+        - podSelector:
+            matchLabels:
+              {{- include "valkey.selectorLabels" . | nindent 14 }}
+    # The other Sentinels
+    - ports:
+        - port: {{ .Values.sentinel.port }}
+      to:
+        - podSelector:
+            matchLabels:
+              {{- include "valkey.sentinel.selectorLabels" . | nindent 14 }}
+    {{- end }}
+    {{- with $npSentinel.extraEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}

@@ -1,5 +1,17 @@
 # Upgrading the valkey chart
 
+## 1.1 to 1.2
+
+### The NetworkPolicy covers the Sentinel pods
+
+**What changed:** with `networkPolicy.enabled` and `sentinel.enabled`, a second NetworkPolicy selects the Sentinel pods. It admits the same clients on the Sentinel port as the Valkey policy does on the Valkey port, but `networkPolicy.extraIngress` and `networkPolicy.extraEgress` are not copied to it; it has its own `networkPolicy.sentinel.extraIngress` and `networkPolicy.sentinel.extraEgress`.
+
+**Who is affected:** releases with `networkPolicy.allowExternal: false` whose clients are admitted only through `networkPolicy.extraIngress`, without the `<fullname>-client` label or a match in `networkPolicy.ingressNSMatchLabels`. They reached Sentinel before, since no policy selected its pods; after the upgrade they cannot look up the master.
+
+**How to configure:** before upgrading, label the clients that run in the release namespace `<fullname>-client: "true"` (the label is only matched in that namespace), and copy the rules of the other clients into `networkPolicy.sentinel.extraIngress` with the Sentinel port.
+
+---
+
 ## 0.x to 1.0
 
 Upgrade with your complete, migrated values file, without `--reuse-values` or `--reset-then-reuse-values`. Both carry over the previous release's values, removed keys included, which the chart refuses; `--reuse-values` also replaces the new chart's defaults with the 0.x ones, so the upgrade fails on missing values.

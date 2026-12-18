@@ -100,12 +100,13 @@ service:
 # Network policy to control traffic to the pods
 # More info: https://kubernetes.io/docs/concepts/services-networking/network-policies/
 networkPolicy:
-  # Create a NetworkPolicy for the Valkey pods
+  # Create a NetworkPolicy for the Valkey pods, and one for the Sentinel pods
+  # when sentinel.enabled is true
   enabled: false
-  # Admit clients on the Valkey port from any source. When false, only pods
-  # labelled "<fullname>-client": "true", the other Valkey pods, this
-  # release's Sentinel and HAProxy pods and the namespaces matched below are
-  # admitted.
+  # Admit clients on the Valkey and Sentinel ports from any source. When
+  # false, only pods of the release namespace labelled
+  # "<fullname>-client": "true", this release's Valkey, Sentinel and HAProxy
+  # pods and the namespaces matched below are admitted.
   allowExternal: true
   # Allow all egress. When false, egress is limited to DNS, the other Valkey
   # pods and this release's Sentinel pods, plus extraEgress.
@@ -123,6 +124,33 @@ networkPolicy:
   labels: {}
   # Annotations added to the NetworkPolicy
   annotations: {}
+  # The metrics exporter port, opened when metrics.enabled is true
+  metrics:
+    # Admit scrapers on the exporter port from any source. When false, only
+    # the pods matched below are admitted, and at least one of the two
+    # selectors must be set.
+    allowExternal: true
+    # Labels of the namespaces admitted on the exporter port, e.g.
+    #   kubernetes.io/metadata.name: monitoring
+    ingressNSMatchLabels: {}
+    # Labels of the pods admitted, within those namespaces, or in any
+    # namespace when ingressNSMatchLabels is empty (as in the Bitnami chart;
+    # unlike networkPolicy.ingressNSPodMatchLabels, which needs
+    # networkPolicy.ingressNSMatchLabels)
+    ingressNSPodMatchLabels: {}
+  # With sentinel.enabled, a second NetworkPolicy covers the Sentinel pods.
+  # It admits the same clients on the Sentinel port as the Valkey policy does
+  # on the Valkey port (allowExternal, the client label, ingressNSMatchLabels)
+  # and restricts egress the same way (allowExternalEgress).
+  # networkPolicy.extraIngress is not copied to it: with allowExternal false,
+  # clients admitted only through extraIngress need the client label (matched
+  # in the release namespace only) or a rule in sentinel.extraIngress to
+  # reach Sentinel.
+  sentinel:
+    # Ingress rules added to the Sentinel policy as they are
+    extraIngress: []
+    # Egress rules added to the Sentinel policy as they are
+    extraEgress: []
 
 # Resource limits/requests for the main Valkey container
 resources: {}
