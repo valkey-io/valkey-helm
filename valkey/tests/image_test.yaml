@@ -1,0 +1,93 @@
+suite: container image
+templates:
+  - templates/statefulset.yaml
+  - templates/deploy_valkey.yaml
+  - templates/haproxy-deployment.yaml
+  - templates/haproxy-configmap.yaml
+  - templates/init_config.yaml
+  - templates/secret.yaml
+set:
+  replica.enabled: true
+  persistence.enabled: true
+  persistence.size: "5Gi"
+tests:
+  - it: should render the default image unchanged
+    template: templates/statefulset.yaml
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].image
+          pattern: ^docker\.io/valkey/valkey:.+$
+
+  - it: should evaluate the registry and the repository with tpl
+    template: templates/statefulset.yaml
+    set:
+      image.registry: "{{ .Values.global.myRegistry }}"
+      image.repository: "{{ .Values.global.myOrg }}/valkey"
+      global.myRegistry: registry.example.com
+      global.myOrg: org
+      image.tag: "9.0.0"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/org/valkey:9.0.0
+
+  - it: should evaluate the repository with tpl when the registry is a literal
+    template: templates/statefulset.yaml
+    set:
+      image.registry: registry.example.com
+      image.repository: "{{ .Release.Name }}/valkey"
+      image.tag: "9.0.0"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/RELEASE-NAME/valkey:9.0.0
+
+  - it: should evaluate the exporter registry and repository with tpl
+    template: templates/statefulset.yaml
+    set:
+      metrics.enabled: true
+      global.myRegistry: registry.example.com
+      metrics.exporter.image.registry: "{{ .Values.global.myRegistry }}"
+      metrics.exporter.image.repository: "org/exporter"
+      metrics.exporter.image.tag: "v1.0.0"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].image
+          value: registry.example.com/org/exporter:v1.0.0
+
+  - it: should evaluate the HAProxy registry and repository with tpl
+    template: templates/haproxy-deployment.yaml
+    set:
+      sentinel.enabled: true
+      sentinel.password: sentinel-test-password
+      haproxy.enabled: true
+      global.myRegistry: registry.example.com
+      haproxy.image.registry: "{{ .Values.global.myRegistry }}"
+      haproxy.image.repository: "org/haproxy"
+      haproxy.image.tag: "3.0"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/org/haproxy:3.0
+
+  - it: should let global.imageRegistry override a templated registry
+    template: templates/statefulset.yaml
+    set:
+      image.registry: "{{ .Values.global.myRegistry }}"
+      global.myRegistry: registry.example.com
+      global.imageRegistry: mirror.example.com
+      image.tag: "9.0.0"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: mirror.example.com/valkey/valkey:9.0.0
+
+  - it: should render the image without a registry when the registry is empty
+    template: templates/statefulset.yaml
+    set:
+      image.registry: ""
+      image.tag: "9.0.0"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: valkey/valkey:9.0.0

@@ -5,9 +5,9 @@ global:
   imagePullSecrets: []
 
 image:
-  # Image registry
+  # Image registry (evaluated with tpl, so it can reference other values)
   registry: "docker.io"
-  # Valkey container image repository
+  # Valkey container image repository (evaluated with tpl)
   repository: valkey/valkey
   # Image pull policy (Always, IfNotPresent, Never)
   pullPolicy: IfNotPresent
@@ -572,9 +572,9 @@ haproxy:
   replicas: 3
 
   image:
-    # Image registry
+    # Image registry (evaluated with tpl)
     registry: docker.io
-    # HAProxy container image repository
+    # HAProxy container image repository (evaluated with tpl)
     repository: haproxy
     # Image pull policy (Always, IfNotPresent, Never)
     pullPolicy: IfNotPresent
@@ -831,9 +831,9 @@ metrics:
     tlsServerName: ""
     # Image configuration
     image:
-      # Image registry
+      # Image registry (evaluated with tpl)
       registry: ghcr.io
-      # Prometheus exporter container image repository
+      # Prometheus exporter container image repository (evaluated with tpl)
       repository: oliver006/redis_exporter
       # Image pull policy (Always, IfNotPresent, Never)
       pullPolicy: IfNotPresent

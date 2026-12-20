@@ -76,7 +76,7 @@ Create the name of the service account to use
 Returns the Valkey container image
 */}}
 {{- define "valkey.image" -}}
-{{- include "valkey.common.image" (dict "image" (dict "registry" .Values.image.registry "repository" .Values.image.repository "tag" (.Values.image.tag | default .Chart.AppVersion)) "global" .Values.global) }}
+{{- include "valkey.common.image" (dict "image" (dict "registry" .Values.image.registry "repository" .Values.image.repository "tag" (.Values.image.tag | default .Chart.AppVersion)) "global" .Values.global "root" .) }}
 {{- end -}}
 
 {{/*
@@ -84,16 +84,24 @@ Returns the Valkey exporter container image
 */}}
 {{- define "valkey.metrics.exporter.image" -}}
 {{- $_ := required "metrics.exporter.image.tag must not be empty: set it to an exporter version, e.g. the chart's default in values.yaml" .Values.metrics.exporter.image.tag -}}
-{{- include "valkey.common.image" (dict "image" .Values.metrics.exporter.image "global" .Values.global) }}
+{{- include "valkey.common.image" (dict "image" .Values.metrics.exporter.image "global" .Values.global "root" .) }}
 {{- end -}}
 
 {{/*
-The common image function that renders the container image
+The common image function that renders the container image.
+The registry and the repository are evaluated with tpl, so a parent chart can
+set them from its own values. Plain strings render unchanged.
 */}}
 {{- define "valkey.common.image" -}}
 {{- $registryName := .image.registry }}
 {{- $repositoryName := .image.repository }}
 {{- $tag := .image.tag }}
+{{- if $registryName }}
+  {{- $registryName = tpl $registryName .root }}
+{{- end }}
+{{- if $repositoryName }}
+  {{- $repositoryName = tpl $repositoryName .root }}
+{{- end }}
 {{- if .global }}
   {{- if .global.imageRegistry }}
     {{- $registryName = .global.imageRegistry }}
@@ -514,7 +522,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 Returns the HAProxy container image
 */}}
 {{- define "valkey.haproxy.image" -}}
-{{- include "valkey.common.image" (dict "image" .Values.haproxy.image "global" .Values.global) }}
+{{- include "valkey.common.image" (dict "image" .Values.haproxy.image "global" .Values.global "root" .) }}
 {{- end -}}
 
 {{/*
