@@ -82,6 +82,25 @@ tests:
           path: spec.template.spec.containers[0].image
           value: mirror.example.com/valkey/valkey:9.0.0
 
+  - it: should not evaluate a templated registry that global.imageRegistry overrides
+    template: templates/statefulset.yaml
+    set:
+      image.registry: '{{ required "set global.myRegistry" .Values.global.myRegistry }}'
+      global.imageRegistry: mirror.example.com
+      image.tag: "9.0.0"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: mirror.example.com/valkey/valkey:9.0.0
+
+  - it: should still fail on an unresolved templated registry without a global override
+    template: templates/statefulset.yaml
+    set:
+      image.registry: '{{ required "set global.myRegistry" .Values.global.myRegistry }}'
+    asserts:
+      - failedTemplate:
+          errorPattern: "set global.myRegistry"
+
   - it: should render the image without a registry when the registry is empty
     template: templates/statefulset.yaml
     set:

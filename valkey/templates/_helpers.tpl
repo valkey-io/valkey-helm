@@ -90,22 +90,20 @@ Returns the Valkey exporter container image
 {{/*
 The common image function that renders the container image.
 The registry and the repository are evaluated with tpl, so a parent chart can
-set them from its own values. Plain strings render unchanged.
+set them from its own values. Plain strings render unchanged. The local
+registry is not evaluated when global.imageRegistry overrides it.
 */}}
 {{- define "valkey.common.image" -}}
 {{- $registryName := .image.registry }}
 {{- $repositoryName := .image.repository }}
 {{- $tag := .image.tag }}
-{{- if $registryName }}
-  {{- $registryName = tpl $registryName .root }}
-{{- end }}
 {{- if $repositoryName }}
   {{- $repositoryName = tpl $repositoryName .root }}
 {{- end }}
-{{- if .global }}
-  {{- if .global.imageRegistry }}
-    {{- $registryName = .global.imageRegistry }}
-  {{- end }}
+{{- if and .global .global.imageRegistry }}
+  {{- $registryName = .global.imageRegistry }}
+{{- else if $registryName }}
+  {{- $registryName = tpl $registryName .root }}
 {{- end }}
 {{- if $registryName }}
 {{- printf "%s/%s:%s" $registryName $repositoryName $tag }}
