@@ -286,6 +286,17 @@ replica:
   # 3 runs a master and two replicas. Sentinel needs at least 2.
   replicas: 3 # @schema minimum:1
 
+  # How the Valkey StatefulSet creates pods: OrderedReady (one at a time, each
+  # one Ready before the next is created) or Parallel (all at once).
+  # With OrderedReady, a pod whose readiness depends on its master (for
+  # example a probe that requires replication to be in sync) can block the
+  # creation of the pod that is the master, so the StatefulSet never recovers
+  # after every pod was lost at once. Parallel avoids that, as the Sentinel
+  # StatefulSet already does. Kubernetes does not allow changing this field on
+  # an existing StatefulSet: delete it with `kubectl delete statefulset
+  # <name> --cascade=orphan` before `helm upgrade` (the pods and PVCs stay).
+  podManagementPolicy: OrderedReady # @schema enum:[OrderedReady,Parallel]
+
   # Username for replicas to authenticate to master, ignored if auth.enabled is false.
   # IMPORTANT: When auth.enabled is true, this user MUST be defined in auth.aclUsers.
   # The chart requires this to retrieve the password for replica authentication.

@@ -666,3 +666,36 @@ tests:
     asserts:
       - notExists:
           path: spec.minReadySeconds
+
+  - it: should create pods one at a time by default
+    set:
+      replica.enabled: true
+      persistence.enabled: true
+      persistence.size: "5Gi"
+    template: templates/statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.podManagementPolicy
+          value: OrderedReady
+
+  - it: should honor replica.podManagementPolicy Parallel
+    set:
+      replica.enabled: true
+      persistence.enabled: true
+      persistence.size: "5Gi"
+      replica.podManagementPolicy: Parallel
+    template: templates/statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.podManagementPolicy
+          value: Parallel
+
+  - it: should reject an unknown replica.podManagementPolicy
+    set:
+      replica.enabled: true
+      persistence.enabled: true
+      persistence.size: "5Gi"
+      replica.podManagementPolicy: Serial
+    template: templates/statefulset.yaml
+    asserts:
+      - failedTemplate: {}

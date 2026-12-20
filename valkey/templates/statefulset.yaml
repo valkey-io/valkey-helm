@@ -17,7 +17,7 @@ metadata:
 spec:
   serviceName: {{ include "valkey.headlessServiceName" . }}
   replicas: {{ .Values.replica.replicas }}
-  podManagementPolicy: OrderedReady
+  podManagementPolicy: {{ .Values.replica.podManagementPolicy }}
   {{- if .Values.sentinel.enabled }}
   minReadySeconds: {{ .Values.sentinel.minReadySeconds }}
   {{- end }}
