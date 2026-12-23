@@ -69,6 +69,10 @@ When a master pod is terminated, by a rolling update or a node drain, its `preSt
 Sentinel then has the master pause writes, wait until the chosen replica has all of them, and step down before that replica is promoted, so no acknowledged write is lost; clients writing during the handover wait briefly and then get an error or `-READONLY` and retry.
 If the replica cannot catch up, the handover is rolled back instead.
 
+A node drain can stop a Sentinel together with the master next to it.
+A terminating Sentinel therefore refuses new failover requests, so the master asks another one, and finishes a failover it is already running before it exits.
+Without that, the other Sentinels would not learn of the promoted replica and would wait twice `sentinel.failoverTimeout` before failing over themselves.
+
 `sentinel.minReadySeconds` keeps a rolling update from moving on until a restarted pod has been ready for that long.
 Sentinel still marks a restarted pod as down for several seconds after it is ready, and does not repoint a pod it considers down when it fails over, so without the delay a pod can be left following a master that is about to go away.
 
