@@ -73,6 +73,7 @@ spec:
         - name: sentinel
           image: {{ include "valkey.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          terminationMessagePolicy: {{ .Values.terminationMessagePolicy }}
           command: [ "/sentinel-scripts/sentinel-start.sh" ]
           {{- if .Values.sentinel.preStopFailover }}
           lifecycle:
