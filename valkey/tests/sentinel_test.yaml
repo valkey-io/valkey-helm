@@ -643,10 +643,14 @@ tests:
     asserts:
       - matchRegex:
           path: data["sentinel-drain.sh"]
-          pattern: '(?s)acl setuser sentinel "-sentinel\|failover".*if ! failover_running && peers_agree; then'
+          pattern: '(?s)acl setuser sentinel "-sentinel\|failover".*if failover_finished && peers_agree; then'
       - matchRegex:
           path: data["sentinel-drain.sh"]
           pattern: 'while \[ "\$i" -lt "5" \]; do\n    peer="RELEASE-NAME-valkey-sentinel-\$\{i\}"'
+      # An unanswered query must not pass for a finished failover.
+      - matchRegex:
+          path: data["sentinel-drain.sh"]
+          pattern: '""\|\*failover_in_progress\*\) return 1 ;;'
       - notMatchRegex:
           path: data["sentinel-drain.sh"]
           pattern: ' -a "\$'

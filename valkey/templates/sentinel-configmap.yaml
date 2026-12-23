@@ -491,9 +491,13 @@ data:
     MASTER_SET="{{ $masterSet }}"
     DEADLINE=$(($(date +%s) + {{ .Values.sentinel.preStopFailoverTimeoutSeconds }}))
 
+    # A call gets 3s, or what is left until the deadline if that is less.
     sentinel_cli() {
+      left=$((DEADLINE - $(date +%s)))
+      [ "$left" -gt 0 ] || return 1
+      [ "$left" -lt 3 ] || left=3
       REDISCLI_AUTH="$SENTINEL_PASSWORD" \
-      timeout 3 valkey-cli {{ include "valkey.sentinel.cliTlsFlags" . }} --user sentinel \
+      timeout "$left" valkey-cli {{ include "valkey.sentinel.cliTlsFlags" . }} --user sentinel \
         -t 2 -p {{ $sentinelPort }} "$@" 2>/dev/null | tr -d '\r'
     }
 
@@ -504,9 +508,12 @@ data:
     [ "$(sentinel_cli acl setuser sentinel "-sentinel|failover")" = "OK" ] ||
       log "WARN: could not stop taking failover requests"
 
-    failover_running() {
-      sentinel_cli sentinel master "$MASTER_SET" | sed -n '/^flags$/{n;p;}' |
-        grep -q failover_in_progress
+    # No answer is not a finished failover, so it counts as still running.
+    failover_finished() {
+      flags=$(sentinel_cli sentinel master "$MASTER_SET" | sed -n '/^flags$/{n;p;}')
+      case "$flags" in
+        ""|*failover_in_progress*) return 1 ;;
+      esac
     }
 
     master_addr() {
@@ -516,13 +523,13 @@ data:
     # A peer that does not answer is left out: it may be going away as well.
     peers_agree() {
       own=$(master_addr)
-      # A Sentinel that is already down has no failover to finish.
-      [ -n "$own" ] || return 0
+      [ -n "$own" ] || return 1
       i=0
       while [ "$i" -lt "{{ int .Values.sentinel.replicas }}" ]; do
         peer="{{ include "valkey.sentinel.fullname" . }}-${i}"
         i=$((i + 1))
         [ "$peer" != "$POD_NAME" ] || continue
+        [ "$(date +%s)" -lt "$DEADLINE" ] || return 1
         theirs=$(master_addr -h "${peer}.{{ include "valkey.sentinel.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}")
         if [ -n "$theirs" ] && [ "$theirs" != "$own" ]; then
           return 1
@@ -531,14 +538,14 @@ data:
     }
 
     while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-      if ! failover_running && peers_agree; then
+      if failover_finished && peers_agree; then
         log "No failover is running and the peers name the same master, shutting down"
         exit 0
       fi
       sleep 0.2
     done
 
-    log "WARN: the failover is not finished after {{ .Values.sentinel.preStopFailoverTimeoutSeconds }}s, continuing with the shutdown"
+    log "WARN: could not confirm the end of the failover within {{ .Values.sentinel.preStopFailoverTimeoutSeconds }}s, continuing with the shutdown"
   {{- end }}
   {{- with .Values.sentinel.extraConfig }}
   extra.conf: |-
