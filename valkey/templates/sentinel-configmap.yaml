@@ -505,8 +505,9 @@ data:
     # check below and the exit. The Valkey pod's hook asks the next Sentinel
     # instead. The rule lasts until the container starts again, which rewrites
     # sentinel.conf.
-    [ "$(sentinel_cli acl setuser sentinel "-sentinel|failover")" = "OK" ] ||
-      log "WARN: could not stop taking failover requests"
+    refuse_failovers() {
+      [ "$(sentinel_cli acl setuser sentinel "-sentinel|failover")" = "OK" ]
+    }
 
     # No answer is not a finished failover, so it counts as still running.
     failover_finished() {
@@ -538,7 +539,7 @@ data:
     }
 
     while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-      if failover_finished && peers_agree; then
+      if refuse_failovers && failover_finished && peers_agree; then
         log "No failover is running and the peers name the same master, shutting down"
         exit 0
       fi
