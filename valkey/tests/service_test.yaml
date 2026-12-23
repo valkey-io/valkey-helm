@@ -155,3 +155,11 @@ tests:
     asserts:
       - notExists:
           path: spec.externalTrafficPolicy
+  - it: should reject an unknown externalTrafficPolicy
+    set:
+      service.type: LoadBalancer
+      service.externalTrafficPolicy: local
+    template: templates/service.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "externalTrafficPolicy.*must be one of"

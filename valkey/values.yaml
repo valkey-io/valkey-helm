@@ -96,6 +96,7 @@ service:
   loadBalancerSourceRanges: []
   # Local routes external traffic only to nodes running a Valkey pod; Cluster (the Kubernetes default) to every node.
   # Applies to NodePort and LoadBalancer services; left out when empty.
+  # @schema enum:[Cluster, Local, ""]
   externalTrafficPolicy: ""
   # Application protocol
   appProtocol: ""

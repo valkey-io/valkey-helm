@@ -1171,7 +1171,12 @@
                     "type": "string"
                 },
                 "externalTrafficPolicy": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                        "Cluster",
+                        "Local",
+                        ""
+                    ]
                 },
                 "loadBalancerClass": {
                     "type": "string"
