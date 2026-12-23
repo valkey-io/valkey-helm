@@ -521,10 +521,12 @@ data:
       sentinel_cli "$@" sentinel get-master-addr-by-name "$MASTER_SET" | tr '\n' ' '
     }
 
-    # A peer that does not answer is left out: it may be going away as well.
+    # At least one peer has to name the same master, and none a different one. A
+    # peer that does not answer is left out: it may be going away as well.
     peers_agree() {
       own=$(master_addr)
       [ -n "$own" ] || return 1
+      confirmed=1
       i=0
       while [ "$i" -lt "{{ int .Values.sentinel.replicas }}" ]; do
         peer="{{ include "valkey.sentinel.fullname" . }}-${i}"
@@ -532,14 +534,17 @@ data:
         [ "$peer" != "$POD_NAME" ] || continue
         [ "$(date +%s)" -lt "$DEADLINE" ] || return 1
         theirs=$(master_addr -h "${peer}.{{ include "valkey.sentinel.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}")
-        if [ -n "$theirs" ] && [ "$theirs" != "$own" ]; then
-          return 1
-        fi
+        [ -n "$theirs" ] || continue
+        [ "$theirs" = "$own" ] || return 1
+        confirmed=0
       done
+      return "$confirmed"
     }
 
     while [ "$(date +%s)" -lt "$DEADLINE" ]; do
-      if refuse_failovers && failover_finished && peers_agree; then
+      # Checked again at the end: a slow peer leaves time for an automatic
+      # failover to start.
+      if refuse_failovers && failover_finished && peers_agree && failover_finished; then
         log "No failover is running and the peers name the same master, shutting down"
         exit 0
       fi
