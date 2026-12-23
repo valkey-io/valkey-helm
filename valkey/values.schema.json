@@ -1170,6 +1170,9 @@
                 "clusterIP": {
                     "type": "string"
                 },
+                "externalTrafficPolicy": {
+                    "type": "string"
+                },
                 "loadBalancerClass": {
                     "type": "string"
                 },

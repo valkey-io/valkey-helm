@@ -123,3 +123,35 @@ tests:
       - equal:
           path: spec.selector["statefulset.kubernetes.io/pod-name"]
           value: RELEASE-NAME-valkey-0
+  - it: should leave externalTrafficPolicy unset by default
+    set:
+      service.type: LoadBalancer
+    template: templates/service.yaml
+    asserts:
+      - notExists:
+          path: spec.externalTrafficPolicy
+  - it: should be able to set externalTrafficPolicy on a LoadBalancer service
+    set:
+      service.type: LoadBalancer
+      service.externalTrafficPolicy: Local
+    template: templates/service.yaml
+    asserts:
+      - equal:
+          path: spec.externalTrafficPolicy
+          value: Local
+  - it: should be able to set externalTrafficPolicy on a NodePort service
+    set:
+      service.type: NodePort
+      service.externalTrafficPolicy: Local
+    template: templates/service.yaml
+    asserts:
+      - equal:
+          path: spec.externalTrafficPolicy
+          value: Local
+  - it: should not set externalTrafficPolicy on a ClusterIP service
+    set:
+      service.externalTrafficPolicy: Local
+    template: templates/service.yaml
+    asserts:
+      - notExists:
+          path: spec.externalTrafficPolicy
