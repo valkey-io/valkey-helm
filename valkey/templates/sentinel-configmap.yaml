@@ -471,6 +471,74 @@ data:
     done
 
     log "WARN: still the master after {{ .Values.sentinel.preStopFailoverTimeoutSeconds }}s, continuing with the shutdown"
+
+  sentinel-drain.sh: |-
+    #!/bin/sh
+    # Runs in the Sentinel container before it is terminated. A node drain stops
+    # this pod together with the Valkey pod next to it. If that one is the master
+    # and asks this Sentinel for the failover, exiting halfway leaves a promoted
+    # replica that no other Sentinel knows of. The others voted for this failover,
+    # so they wait twice sentinel.failoverTimeout before they try their own.
+    set -eu
+
+    log() {
+      echo "$(date) $1" >&2
+    }
+
+    SENTINEL_PASSWORD=$(cat /sentinel-auth/password 2>/dev/null) || exit 0
+    [ -n "$SENTINEL_PASSWORD" ] || exit 0
+
+    MASTER_SET="{{ $masterSet }}"
+    DEADLINE=$(($(date +%s) + {{ .Values.sentinel.preStopFailoverTimeoutSeconds }}))
+
+    sentinel_cli() {
+      REDISCLI_AUTH="$SENTINEL_PASSWORD" \
+      timeout 3 valkey-cli {{ include "valkey.sentinel.cliTlsFlags" . }} --user sentinel \
+        -t 2 -p {{ $sentinelPort }} "$@" 2>/dev/null | tr -d '\r'
+    }
+
+    # Refuse new failover requests first, so that none can arrive between the
+    # check below and the exit. The Valkey pod's hook asks the next Sentinel
+    # instead. The rule lasts until the container starts again, which rewrites
+    # sentinel.conf.
+    [ "$(sentinel_cli acl setuser sentinel "-sentinel|failover")" = "OK" ] ||
+      log "WARN: could not stop taking failover requests"
+
+    failover_running() {
+      sentinel_cli sentinel master "$MASTER_SET" | sed -n '/^flags$/{n;p;}' |
+        grep -q failover_in_progress
+    }
+
+    master_addr() {
+      sentinel_cli "$@" sentinel get-master-addr-by-name "$MASTER_SET" | tr '\n' ' '
+    }
+
+    # A peer that does not answer is left out: it may be going away as well.
+    peers_agree() {
+      own=$(master_addr)
+      # A Sentinel that is already down has no failover to finish.
+      [ -n "$own" ] || return 0
+      i=0
+      while [ "$i" -lt "{{ int .Values.sentinel.replicas }}" ]; do
+        peer="{{ include "valkey.sentinel.fullname" . }}-${i}"
+        i=$((i + 1))
+        [ "$peer" != "$POD_NAME" ] || continue
+        theirs=$(master_addr -h "${peer}.{{ include "valkey.sentinel.headlessServiceName" . }}.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}")
+        if [ -n "$theirs" ] && [ "$theirs" != "$own" ]; then
+          return 1
+        fi
+      done
+    }
+
+    while [ "$(date +%s)" -lt "$DEADLINE" ]; do
+      if ! failover_running && peers_agree; then
+        log "No failover is running and the peers name the same master, shutting down"
+        exit 0
+      fi
+      sleep 0.2
+    done
+
+    log "WARN: the failover is not finished after {{ .Values.sentinel.preStopFailoverTimeoutSeconds }}s, continuing with the shutdown"
   {{- end }}
   {{- with .Values.sentinel.extraConfig }}
   extra.conf: |-

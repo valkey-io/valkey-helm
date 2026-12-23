@@ -254,6 +254,21 @@ tests:
       - notExists:
           path: spec.template.spec.containers[0].lifecycle
 
+  - it: should finish a running failover before a Sentinel is terminated
+    template: templates/sentinel-statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].lifecycle.preStop.exec.command
+          value: [ "/sentinel-scripts/sentinel-drain.sh" ]
+
+  - it: should not install a Sentinel preStop hook when the graceful failover is disabled
+    set:
+      sentinel.preStopFailover: false
+    template: templates/sentinel-statefulset.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].lifecycle
+
   - it: should stop pinning the valkey service to pod-0, the master can move
     template: templates/service.yaml
     asserts:
@@ -620,6 +635,30 @@ tests:
           path: data["sentinel-prestop.sh"]
           pattern: '-h RELEASE-NAME-valkey-sentinel-hl '
 
+  # The order matters: a request taken after the check would be cut off.
+  - it: should refuse new failovers before a terminating Sentinel waits for its own
+    set:
+      sentinel.replicas: 5
+    template: templates/sentinel-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["sentinel-drain.sh"]
+          pattern: '(?s)acl setuser sentinel "-sentinel\|failover".*if ! failover_running && peers_agree; then'
+      - matchRegex:
+          path: data["sentinel-drain.sh"]
+          pattern: 'while \[ "\$i" -lt "5" \]; do\n    peer="RELEASE-NAME-valkey-sentinel-\$\{i\}"'
+      - notMatchRegex:
+          path: data["sentinel-drain.sh"]
+          pattern: ' -a "\$'
+
+  - it: should not render the Sentinel preStop script when the graceful failover is disabled
+    set:
+      sentinel.preStopFailover: false
+    template: templates/sentinel-configmap.yaml
+    asserts:
+      - notExists:
+          path: data["sentinel-drain.sh"]
+
   - it: should escape sentinel configuration credentials
     template: templates/sentinel-configmap.yaml
     asserts:
@@ -648,6 +687,16 @@ tests:
       - equal:
           path: spec.template.spec.terminationGracePeriodSeconds
           value: 30
+
+  - it: should give the Sentinel pods the same grace period
+    set:
+      sentinel.preStopFailoverTimeoutSeconds: 50
+      terminationGracePeriodSeconds: 60
+    template: templates/sentinel-statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 60
 
   - it: should fail when the preStop failover outlasts the grace period
     set:
