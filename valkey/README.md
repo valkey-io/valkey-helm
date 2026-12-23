@@ -763,6 +763,7 @@ Use the `valkey-operator` and `valkey-resources` charts in this repository inste
 | service.annotations | object | `{}` |  |
 | service.appProtocol | string | `""` |  |
 | service.clusterIP | string | `""` |  |
+| service.externalTrafficPolicy | string | `""` |  |
 | service.loadBalancerClass | string | `""` |  |
 | service.loadBalancerSourceRanges | list | `[]` |  |
 | service.nodePort | int | `0` |  |

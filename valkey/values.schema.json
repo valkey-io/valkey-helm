@@ -1170,6 +1170,14 @@
                 "clusterIP": {
                     "type": "string"
                 },
+                "externalTrafficPolicy": {
+                    "type": "string",
+                    "enum": [
+                        "Cluster",
+                        "Local",
+                        ""
+                    ]
+                },
                 "loadBalancerClass": {
                     "type": "string"
                 },
