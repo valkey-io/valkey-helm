@@ -337,6 +337,7 @@ Like the Sentinels, they take their own `haproxy.affinity`, `haproxy.topologySpr
 `haproxy.strategy` sets the Deployment's rollout strategy.
 `haproxy.service.trafficDistribution: PreferClose` prefers HAProxy pods in the client's zone, and `replica.service.trafficDistribution` does the same for reads; see [internals](docs/internals.md#zone-aware-routing).
 HAProxy listens on IPv4 only by default; set `haproxy.config.listenIPv6: true` on IPv6-only clusters and on dual stack clusters whose primary family is IPv6.
+HAProxy starts one thread per CPU it can see on the node, ignoring the container CPU limit; set `haproxy.config.nbthread` to fix the number of threads.
 
 With authentication, HAProxy health checks Valkey as `haproxy.checkUser` (default `default`), which needs `+info` and `+ping`.
 
@@ -531,6 +532,7 @@ Use the `valkey-operator` and `valkey-resources` charts in this repository inste
 | haproxy.config.healthPort | int | `8404` |  |
 | haproxy.config.listenIPv6 | bool | `false` |  |
 | haproxy.config.maxconn | int | `4096` |  |
+| haproxy.config.nbthread | string | `""` |  |
 | haproxy.config.timeout.client | string | `"1m"` |  |
 | haproxy.config.timeout.connect | string | `"5s"` |  |
 | haproxy.config.timeout.server | string | `"1m"` |  |

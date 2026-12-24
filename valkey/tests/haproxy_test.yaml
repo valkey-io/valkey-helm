@@ -66,6 +66,31 @@ tests:
           path: data["haproxy.cfg"]
           pattern: 'option srvtcpka'
 
+  - it: should leave HAProxy free to pick its thread count by default
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["haproxy.cfg"]
+          pattern: 'nbthread'
+
+  - it: should set the HAProxy thread count when configured
+    set:
+      haproxy.config.nbthread: "1"
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["haproxy.cfg"]
+          pattern: 'log stdout format raw local0\n  maxconn 4096\n  nbthread 1\n'
+
+  - it: should accept a numeric HAProxy thread count
+    set:
+      haproxy.config.nbthread: 2
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["haproxy.cfg"]
+          pattern: 'nbthread 2\n'
+
   - it: should refuse a tunnel timeout of zero
     set:
       haproxy.config.timeout.tunnel: 0s
