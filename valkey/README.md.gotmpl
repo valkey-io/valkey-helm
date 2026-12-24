@@ -264,8 +264,9 @@ Sentinel requires `replica.enabled`, at least 2 Valkey pods and at least 3 Senti
 
 Every Sentinel has a single ACL user, `sentinel`, which clients, HAProxy and the Sentinels themselves log in as.
 Its password is required even when `auth.enabled` is off: set `sentinel.password`, or point `sentinel.existingSecret` at a Secret holding it under `sentinel.passwordKey` (default `sentinel`).
-The `default` user is disabled on Sentinel, and the users in `auth.aclUsers` do not exist there.
+The `default` user is disabled by default on Sentinel, and the users in `auth.aclUsers` do not exist there.
 A client therefore needs both credentials: `sentinel` to look up the primary, then its own Valkey user to connect to it.
+For clients that do not support passing a username (e.g. GitLab), `sentinel.enableDefaultUser` can be set to `true` to enable the default user with the same password/permissions as the `sentinel` user.
 
 With `auth.enabled`, Sentinel logs in to the Valkey nodes as `sentinel.monitorUser`, which defaults to `replica.replicationUser` and must be defined in `auth.aclUsers`.
 That user needs these permissions, otherwise failovers abort:

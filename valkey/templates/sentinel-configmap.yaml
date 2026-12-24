@@ -205,8 +205,13 @@ data:
     MONITOR_PASSWORD_ESCAPED=$(escape_config_arg "$MONITOR_PASSWORD")
     {{- end }}
     cat >> "$SENTINEL_CONF" << EOF
+    {{- if .Values.sentinel.enableDefaultUser }}
+
+    user default on "#${SENTINEL_PASSHASH_ESCAPED}" ~* &* +@all
+    {{- else }}
 
     user default off
+    {{- end }}
     user sentinel on "#${SENTINEL_PASSHASH_ESCAPED}" ~* &* +@all
     sentinel sentinel-user sentinel
     sentinel sentinel-pass "${SENTINEL_PASSWORD_ESCAPED}"

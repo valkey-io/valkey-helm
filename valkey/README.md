@@ -1,6 +1,6 @@
 # valkey
 
-![Version: 1.1.1](https://img.shields.io/badge/Version-1.1.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 9.2.2](https://img.shields.io/badge/AppVersion-9.2.2-informational?style=flat-square)
+![Version: 1.2.0](https://img.shields.io/badge/Version-1.2.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 9.2.2](https://img.shields.io/badge/AppVersion-9.2.2-informational?style=flat-square)
 
 Valkey, an open source, high-performance in-memory datastore
 
@@ -40,10 +40,10 @@ helm install valkey valkey/valkey
 **OCI registry:**
 
 ```bash
-helm install valkey oci://ghcr.io/valkey-io/valkey-helm/valkey --version 1.1.0
+helm install valkey oci://ghcr.io/valkey-io/valkey-helm/valkey --version 1.2.0
 ```
 
-The examples below use `valkey/valkey`; replace `valkey/valkey` with `oci://ghcr.io/valkey-io/valkey-helm/valkey --version 1.1.0` to install from the OCI registry.
+The examples below use `valkey/valkey`; replace `valkey/valkey` with `oci://ghcr.io/valkey-io/valkey-helm/valkey --version 1.2.0` to install from the OCI registry.
 Service names assume a release named `valkey`.
 
 These commands are the shortest way to try each mode and run without authentication.
@@ -63,7 +63,7 @@ helm install valkey valkey/valkey
 
 ### Replicated
 
-- One primary and two replicas by default. Replication requires persistent storage.
+One primary and two replicas. Replication requires persistent storage.
 
 ```bash
 helm install valkey valkey/valkey \
@@ -273,8 +273,9 @@ Sentinel requires `replica.enabled`, at least 2 Valkey pods and at least 3 Senti
 
 Every Sentinel has a single ACL user, `sentinel`, which clients, HAProxy and the Sentinels themselves log in as.
 Its password is required even when `auth.enabled` is off: set `sentinel.password`, or point `sentinel.existingSecret` at a Secret holding it under `sentinel.passwordKey` (default `sentinel`).
-The `default` user is disabled on Sentinel, and the users in `auth.aclUsers` do not exist there.
+The `default` user is disabled by default on Sentinel, and the users in `auth.aclUsers` do not exist there.
 A client therefore needs both credentials: `sentinel` to look up the primary, then its own Valkey user to connect to it.
+For clients that do not support passing a username (e.g. GitLab), `sentinel.enableDefaultUser` can be set to `true` to enable the default user with the same password/permissions as the `sentinel` user.
 
 With `auth.enabled`, Sentinel logs in to the Valkey nodes as `sentinel.monitorUser`, which defaults to `replica.replicationUser` and must be defined in `auth.aclUsers`.
 That user needs these permissions, otherwise failovers abort:
@@ -704,6 +705,7 @@ Use the `valkey-operator` and `valkey-resources` charts in this repository inste
 | securityContext.runAsUser | int | `1000` |  |
 | sentinel.affinity | object | `{}` |  |
 | sentinel.downAfterMilliseconds | int | `5000` |  |
+| sentinel.enableDefaultUser | bool | `false` |  |
 | sentinel.enabled | bool | `false` |  |
 | sentinel.existingSecret | string | `""` |  |
 | sentinel.extraConfig | string | `""` |  |
