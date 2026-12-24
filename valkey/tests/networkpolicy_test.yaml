@@ -199,6 +199,97 @@ tests:
             ports:
               - port: 9121
 
+  - it: should admit only the matched scrapers on the metrics port when metrics.allowExternal is false
+    set:
+      metrics.enabled: true
+      networkPolicy.metrics.allowExternal: false
+      networkPolicy.metrics.ingressNSMatchLabels:
+        kubernetes.io/metadata.name: monitoring
+      networkPolicy.metrics.ingressNSPodMatchLabels:
+        app.kubernetes.io/name: prometheus
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            ports:
+              - port: 9121
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: prometheus
+
+  - it: should admit every pod of the matched namespaces with namespace labels only
+    set:
+      metrics.enabled: true
+      networkPolicy.metrics.allowExternal: false
+      networkPolicy.metrics.ingressNSMatchLabels:
+        kubernetes.io/metadata.name: monitoring
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            ports:
+              - port: 9121
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+
+  # Like the Bitnami chart: pod labels alone match those pods in any
+  # namespace, since scrapers usually run in a namespace of their own.
+  - it: should admit the matched pods from any namespace with pod labels only
+    set:
+      metrics.enabled: true
+      networkPolicy.metrics.allowExternal: false
+      networkPolicy.metrics.ingressNSPodMatchLabels:
+        app.kubernetes.io/name: prometheus
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            ports:
+              - port: 9121
+            from:
+              - namespaceSelector: {}
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: prometheus
+
+  # An empty "from" would admit every source, the opposite of what was asked.
+  - it: should refuse metrics.allowExternal false without any scraper selector
+    set:
+      metrics.enabled: true
+      networkPolicy.metrics.allowExternal: false
+    asserts:
+      - failedTemplate:
+          errorPattern: "networkPolicy.metrics.allowExternal is false.*"
+
+  - it: should keep the metrics port open to scrapers from anywhere by default
+    set:
+      metrics.enabled: true
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            ports:
+              - port: 9121
+
+  # helm upgrade --reuse-values keeps the previous release's values, which
+  # have no networkPolicy.metrics.
+  - it: should keep the metrics port open with values that lack networkPolicy.metrics
+    set:
+      metrics.enabled: true
+      networkPolicy.metrics: null
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            ports:
+              - port: 9121
+
   - it: should not open the metrics port when metrics are disabled
     asserts:
       - notContains:
