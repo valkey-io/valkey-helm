@@ -2,7 +2,7 @@ apiVersion: v2
 name: valkey
 description: Valkey, an open source, high-performance in-memory datastore
 type: application
-version: 1.1.1
+version: 1.2.0
 appVersion: "9.2.2"
 home: https://valkey.io/valkey-helm/
 sources:
@@ -36,9 +36,5 @@ annotations:
     - name: Upgrading from 0.x
       url: https://github.com/valkey-io/valkey-helm/blob/main/valkey/UPGRADE.md
   artifacthub.io/changes: |
-    - kind: changed
-      description: Default Valkey image updated to 9.2.1
     - kind: added
-      description: haproxy.config.listenIPv6 makes HAProxy listen on IPv6 as well as IPv4, for IPv6-only clusters
-    - kind: added
-      description: trafficDistribution setting for the HAProxy and read Services (haproxy.service.trafficDistribution, replica.service.trafficDistribution)
+      description: replica.podManagementPolicy sets the Valkey StatefulSet pod management policy (OrderedReady by default, or Parallel)

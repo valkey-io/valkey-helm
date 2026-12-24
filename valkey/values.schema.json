@@ -816,6 +816,13 @@
                 "persistentVolumeClaimRetentionPolicy": {
                     "type": "object"
                 },
+                "podManagementPolicy": {
+                    "type": "string",
+                    "enum": [
+                        "OrderedReady",
+                        "Parallel"
+                    ]
+                },
                 "replicas": {
                     "type": "integer",
                     "minimum": 1

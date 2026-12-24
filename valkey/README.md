@@ -683,6 +683,7 @@ Use the `valkey-operator` and `valkey-resources` charts in this repository inste
 | replica.minReplicasMaxLag | int | `10` |  |
 | replica.minReplicasToWrite | int | `0` |  |
 | replica.persistentVolumeClaimRetentionPolicy | object | `{}` |  |
+| replica.podManagementPolicy | string | `"OrderedReady"` |  |
 | replica.replicas | int | `3` |  |
 | replica.replicationUser | string | `"default"` |  |
 | replica.service.annotations | object | `{}` |  |
