@@ -73,6 +73,15 @@ tests:
           path: data["haproxy.cfg"]
           pattern: 'nbthread'
 
+  - it: should leave HAProxy free to pick its thread count when unset
+    set:
+      haproxy.config.nbthread: null
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["haproxy.cfg"]
+          pattern: 'nbthread'
+
   - it: should set the HAProxy thread count when configured
     set:
       haproxy.config.nbthread: "1"
@@ -90,6 +99,74 @@ tests:
       - matchRegex:
           path: data["haproxy.cfg"]
           pattern: 'nbthread 2\n'
+
+  - it: should accept a multi-digit HAProxy thread count
+    set:
+      haproxy.config.nbthread: "12"
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["haproxy.cfg"]
+          pattern: 'nbthread 12\n'
+
+  # The template writes the value into haproxy.cfg unchanged, so the schema is
+  # what keeps counts HAProxy cannot use out of the config. Pin the rejection
+  # rules here too, so dropping the minimum or loosening the pattern fails.
+  - it: should refuse an HAProxy thread count of zero
+    set:
+      haproxy.config.nbthread: 0
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/haproxy/config/nbthread': 'oneOf' failed"
+
+  - it: should refuse a zero HAProxy thread count given as a string
+    set:
+      haproxy.config.nbthread: "0"
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/haproxy/config/nbthread': 'oneOf' failed"
+
+  - it: should refuse a negative HAProxy thread count
+    set:
+      haproxy.config.nbthread: -1
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/haproxy/config/nbthread': 'oneOf' failed"
+
+  - it: should refuse a fractional HAProxy thread count
+    set:
+      haproxy.config.nbthread: 1.5
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/haproxy/config/nbthread': 'oneOf' failed"
+
+  - it: should refuse a boolean HAProxy thread count
+    set:
+      haproxy.config.nbthread: true
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/haproxy/config/nbthread': 'oneOf' failed"
+
+  - it: should refuse a non-numeric HAProxy thread count
+    set:
+      haproxy.config.nbthread: "two"
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/haproxy/config/nbthread': 'oneOf' failed"
+
+  - it: should refuse a thread count string with a leading zero
+    set:
+      haproxy.config.nbthread: "01"
+    template: templates/haproxy-configmap.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/haproxy/config/nbthread': 'oneOf' failed"
 
   - it: should refuse a tunnel timeout of zero
     set:
