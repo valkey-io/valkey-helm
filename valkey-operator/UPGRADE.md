@@ -1,5 +1,34 @@
 # Upgrade
 
+## From 0.10.x to the next release
+
+The CRDs move from `crds/` into the chart's templates, so Helm upgrades them from now on. The CRDs a 0.10.x or earlier release installed from `crds/` carry no Helm ownership metadata, and the upgrade fails with `invalid ownership metadata` until they do.
+
+With Helm 3.17 or later (including Helm 4), pass `--take-ownership` once and Helm adds the metadata:
+
+```console
+helm upgrade <release-name> valkey/valkey-operator -n <release-namespace> --take-ownership
+```
+
+`--take-ownership` adopts every existing object the chart renders, not only the CRDs, so use it only for this upgrade. Later upgrades need no flag.
+
+With an older Helm, add the metadata before upgrading, with your release name and namespace:
+
+```console
+for crd in valkeyclusters.valkey.io valkeynodes.valkey.io; do
+  kubectl label --overwrite crd "$crd" app.kubernetes.io/managed-by=Helm
+  kubectl annotate --overwrite crd "$crd" meta.helm.sh/release-name=<release-name> meta.helm.sh/release-namespace=<release-namespace>
+done
+```
+
+`--overwrite` lets the same commands re-point CRDs that an earlier release kept, for example before installing under a different release name or namespace.
+
+Then upgrade the chart as usual. The CRDs get `helm.sh/resource-policy: keep` (`crds.keep`), so a later `helm uninstall` leaves them and every ValkeyCluster in place.
+
+With several releases of the chart in one cluster, only one of them can own the CRDs. Add the metadata for that release only, and set `crds.enabled: false` on every other release before upgrading it. See [Multiple operator installations](README.md#multiple-operator-installations).
+
+To keep managing the CRDs yourself, set `crds.enabled: false` instead. The upgrade then leaves the existing CRDs alone and needs no labels or annotations. `--skip-crds` no longer leaves the CRDs out, so a release installed with `--skip-crds` must set `crds.enabled: false` before this upgrade.
+
 ## From 0.9.x to 0.10.0
 
 This version updates the CRDs to match the valkey-operator release bundled in this chart.

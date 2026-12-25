@@ -110,3 +110,15 @@ imagePullSecrets:
 {{- end }}
 {{- end }}
 {{- end }}
+
+{{/*
+Whether the admin/editor/viewer ClusterRoles carry the labels that aggregate
+them into the built-in admin, edit and view ClusterRoles. Only an explicit
+false turns the labels off: values reused from a chart without
+rbac.aggregateClusterRoles have no such key and keep them.
+*/}}
+{{- define "valkey-operator.aggregateClusterRoles" -}}
+{{- if ne (toString .Values.rbac.aggregateClusterRoles) "false" -}}
+true
+{{- end -}}
+{{- end }}

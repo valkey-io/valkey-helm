@@ -130,3 +130,76 @@ tests:
       - equal:
           path: metadata.name
           value: my-custom-operator-valkey-admin
+
+  - it: should render admin role without the aggregation label when rbac.aggregateClusterRoles is false
+    template: templates/valkey-admin-role.yaml
+    set:
+      rbac.aggregateClusterRoles: false
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: ClusterRole
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-valkey-operator-valkey-admin
+      - notExists:
+          path: metadata.labels["rbac.authorization.k8s.io/aggregate-to-admin"]
+      - equal:
+          path: metadata.labels["app.kubernetes.io/name"]
+          value: valkey-operator
+      - contains:
+          path: rules[0].verbs
+          content: deletecollection
+
+  - it: should render editor role without the aggregation label when rbac.aggregateClusterRoles is false
+    template: templates/valkey-editor-role.yaml
+    set:
+      rbac.aggregateClusterRoles: false
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-valkey-operator-valkey-editor
+      - notExists:
+          path: metadata.labels["rbac.authorization.k8s.io/aggregate-to-edit"]
+      - contains:
+          path: rules[0].verbs
+          content: create
+
+  - it: should render viewer role without the aggregation label when rbac.aggregateClusterRoles is false
+    template: templates/valkey-viewer-role.yaml
+    set:
+      rbac.aggregateClusterRoles: false
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-valkey-operator-valkey-viewer
+      - notExists:
+          path: metadata.labels["rbac.authorization.k8s.io/aggregate-to-view"]
+      - equal:
+          path: rules[0].verbs
+          value:
+            - get
+            - list
+            - watch
+
+  - it: should keep the aggregation label when reused values have no rbac.aggregateClusterRoles
+    template: templates/valkey-admin-role.yaml
+    set:
+      rbac.aggregateClusterRoles: null
+    asserts:
+      - equal:
+          path: metadata.labels["rbac.authorization.k8s.io/aggregate-to-admin"]
+          value: "true"
+
+  - it: should not render the roles when rbac.create is false and rbac.aggregateClusterRoles is false
+    set:
+      rbac.create: false
+      rbac.aggregateClusterRoles: false
+    asserts:
+      - hasDocuments:
+          count: 0

@@ -73,6 +73,7 @@ spec:
       dnsConfig:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
@@ -80,6 +81,12 @@ spec:
           image: {{ include "valkey.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command: [ "/sentinel-scripts/sentinel-start.sh" ]
+          {{- if .Values.sentinel.preStopFailover }}
+          lifecycle:
+            preStop:
+              exec:
+                command: [ "/sentinel-scripts/sentinel-drain.sh" ]
+          {{- end }}
           {{- with (default .Values.securityContext .Values.sentinel.securityContext) }}
           securityContext:
             {{- toYaml . | nindent 12 }}

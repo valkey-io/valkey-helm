@@ -54,9 +54,9 @@ podSecurityContext:
   seccompProfile:
     type: RuntimeDefault
 
-# Grace period for a terminating Valkey pod, standalone and replication. Valkey
-# saves its dataset on shutdown, so raise it for large datasets. With Sentinel
-# it must also be longer than sentinel.preStopFailoverTimeoutSeconds,
+# Grace period for a terminating Valkey pod, standalone and replication, and for
+# a terminating Sentinel pod. Valkey saves its dataset on shutdown, so raise it
+# for large datasets. With Sentinel it must also be longer than sentinel.preStopFailoverTimeoutSeconds,
 # otherwise Kubernetes sends SIGKILL while the graceful failover is still running.
 terminationGracePeriodSeconds: 30 # @schema minimum:0
 
@@ -391,7 +391,8 @@ sentinel:
   passwordKey: "sentinel"
 
   # Ask Sentinel to promote a replica before this pod shuts down, so that a
-  # rolling update does not leave clients writing to a terminating master.
+  # rolling update does not leave clients writing to a terminating master. A
+  # terminating Sentinel likewise finishes a failover it is running first.
   preStopFailover: true
   # How long to wait for that failover to complete before shutting down anyway.
   # Keep it below terminationGracePeriodSeconds.

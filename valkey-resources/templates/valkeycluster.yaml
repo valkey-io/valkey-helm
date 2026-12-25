@@ -13,90 +13,14 @@ metadata:
     {{- tpl (toYaml .) $ | nindent 4 }}
   {{- end }}
 {{- $spec := deepCopy .Values.cluster.spec }}
-{{- include "valkey-resources.deepMerge" (dict "dst" $spec "src" (deepCopy (.Values.cluster.additionalSpec | default dict))) }}
-{{- if .Values.cluster.additionalSpecString }}
-{{- $extra := fromYaml (tpl .Values.cluster.additionalSpecString .) }}
-{{- if hasKey $extra "Error" }}
-{{- fail (printf "cluster.additionalSpecString is not valid YAML: %s" $extra.Error) }}
-{{- end }}
-{{- include "valkey-resources.deepMerge" (dict "dst" $spec "src" $extra) }}
-{{- end }}
-{{- /* null means unset: it drops a value reused from an earlier release and lets the default below apply */}}
-{{- range $field := list "replicas" "replicasPerShard" }}
-{{- if and (hasKey $spec $field) (kindIs "invalid" (get $spec $field)) }}
-{{- $_ := unset $spec $field }}
-{{- end }}
-{{- end }}
-{{- /* Without either field the operator runs no replicas */}}
-{{- if not (or (hasKey $spec "replicas") (hasKey $spec "replicasPerShard")) }}
-{{- $_ := set $spec "replicasPerShard" 1 }}
-{{- end }}
-{{- if and (or .Values.serviceAccount.create .Values.serviceAccount.name) (not (hasKey $spec "serviceAccountName")) }}
-{{- $_ := set $spec "serviceAccountName" (include "valkey-resources.serviceAccountName" .) }}
-{{- else if and .Values.serviceAccount.create (ne (tpl (toString $spec.serviceAccountName) .) (include "valkey-resources.serviceAccountName" .)) }}
-{{- fail (printf "cluster.spec.serviceAccountName is %q, so the ServiceAccount %q that serviceAccount.create renders would go unused: remove one of them, or set serviceAccount.name to match" (tpl (toString $spec.serviceAccountName) .) (include "valkey-resources.serviceAccountName" .)) }}
-{{- end }}
-{{- if .Values.usersSecret.create }}
-{{- $secretName := include "valkey-resources.usersSecretName" . }}
-{{- $users := list }}
-{{- range $user := ($spec.users | default list) }}
-{{- $user = deepCopy $user }}
-{{- /* The operator reads no password for these users */}}
-{{- if not (or $user.nopass $user.resetpass (and (kindIs "bool" $user.enabled) (not $user.enabled))) }}
-{{- $ref := deepCopy (default dict $user.passwordSecret) }}
-{{- $refName := tpl (toString (default "" $ref.name)) $ }}
-{{- if or (eq $refName "") (eq $refName $secretName) }}
-{{- if and $.Values.usersSecret.name (eq $refName "") }}
-{{- $_ := set $ref "name" $secretName }}
-{{- $_ := set $user "passwordSecret" $ref }}
-{{- end }}
-{{- $userName := tpl (toString $user.name) $ }}
-{{- range $key := (default (list $userName) $ref.keys) }}
-{{- $key = tpl (toString $key) $ }}
-{{- if not (hasKey $.Values.usersSecret.passwords $key) }}
-{{- fail (printf "cluster.spec.users %q reads password key %q, but usersSecret.passwords has no entry for it" $userName $key) }}
-{{- end }}
-{{- end }}
-{{- end }}
-{{- end }}
-{{- $users = append $users $user }}
-{{- end }}
-{{- if $spec.users }}
-{{- $_ := set $spec "users" $users }}
-{{- end }}
-{{- /* Operator v0.10.0 no longer defaults a user's Secret, so acl.users name this one */}}
-{{- if $spec.acl }}
-{{- if $spec.acl.users }}
-{{- $aclUsers := list }}
-{{- range $user := $spec.acl.users }}
-{{- $user = deepCopy $user }}
-{{- $password := deepCopy (default dict $user.password) }}
-{{- $state := tpl (toString (default "Enabled" $user.state)) $ }}
-{{- $type := tpl (toString (default "Secret" $password.type)) $ }}
-{{- /* The operator reads no password for these users */}}
-{{- if and (ne $state "Disabled") (eq $type "Secret") }}
-{{- $ref := deepCopy (default dict $password.secret) }}
-{{- $refName := tpl (toString (default "" $ref.name)) $ }}
-{{- if or (eq $refName "") (eq $refName $secretName) }}
-{{- if eq $refName "" }}
-{{- $_ := set $ref "name" $secretName }}
-{{- $_ := set $password "secret" $ref }}
-{{- $_ := set $user "password" $password }}
-{{- end }}
-{{- $userName := tpl (toString $user.name) $ }}
-{{- range $key := (default (list $userName) $ref.keys) }}
-{{- $key = tpl (toString $key) $ }}
-{{- if not (hasKey $.Values.usersSecret.passwords $key) }}
-{{- fail (printf "cluster.spec.acl.users %q reads password key %q, but usersSecret.passwords has no entry for it" $userName $key) }}
-{{- end }}
-{{- end }}
-{{- end }}
-{{- end }}
-{{- $aclUsers = append $aclUsers $user }}
-{{- end }}
-{{- $_ := set $spec.acl "users" $aclUsers }}
-{{- end }}
-{{- end }}
-{{- end }}
+{{- $ctx := dict "spec" $spec "root" . }}
+{{- /* Order matters: see templates/_valkeycluster.tpl */}}
+{{- include "valkey-resources.spec.additional" $ctx }}
+{{- include "valkey-resources.spec.images" $ctx }}
+{{- include "valkey-resources.spec.pullSecrets" $ctx }}
+{{- include "valkey-resources.spec.pullPolicies" $ctx }}
+{{- include "valkey-resources.spec.replicas" $ctx }}
+{{- include "valkey-resources.spec.serviceAccount" $ctx }}
+{{- include "valkey-resources.spec.usersSecret" $ctx }}
 spec:
   {{- tpl (toYaml $spec) . | nindent 2 }}

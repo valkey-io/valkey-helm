@@ -7,7 +7,9 @@ kind: ClusterRole
 metadata:
   name: {{ include "valkey-operator.fullname" . }}-valkey-viewer
   labels:
+    {{- if include "valkey-operator.aggregateClusterRoles" . }}
     rbac.authorization.k8s.io/aggregate-to-view: "true"
+    {{- end }}
     {{- include "valkey-operator.labels" . | nindent 4 }}
 rules:
 - apiGroups:

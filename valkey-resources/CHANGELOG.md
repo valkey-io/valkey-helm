@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `cluster.image` and `cluster.exporter.image` (`registry`, `repository`, `tag`, `sha`) set `spec.image` and `spec.exporter.image`, rendered as `[registry/]repository[:tag][@sha256:sha]`. The defaults are `valkey/valkey:9.0.0` and `oliver006/redis_exporter:v1.88.0`, the images in the operator chart's `manager.defaultImages`. `global.imageRegistry` replaces the registry of both. A non-empty `cluster.spec.image` or `cluster.spec.exporter.image` wins over these values and over `global.imageRegistry`. See [Images in the ValkeyCluster](UPGRADE.md#images-in-the-valkeycluster).
+- `global.imagePullSecrets` is appended to `spec.imagePullSecrets`, de-duplicated by name. A parent chart that already sets it now rolls the pods on upgrade: see [UPGRADE.md](UPGRADE.md#globalimagepullsecrets).
+- `cluster.image.pullPolicy` and `cluster.exporter.image.pullPolicy` set `imagePullPolicy` on the `server` and `metrics-exporter` containers. An explicit `imagePullPolicy` on the container entry wins, and the exporter policy is skipped while the exporter is disabled.
+
+### Changed
+
+- The chart now renders `spec.image` and `spec.exporter.image`. With the operator chart's default images, the strings match and no pod rolls. A chart release that bumps the default image tag upgrades Valkey for users who do not set `cluster.image.tag`.
+- `cluster` accepts `image` and `exporter` beside `annotations`, `labels`, `spec`, `additionalSpec` and `additionalSpecString`.
+- In `cluster.additionalSpec` and `cluster.additionalSpecString`, an empty string for `image` or `exporter.image` counts as unset, and `cluster.image` or `cluster.exporter.image` applies.
+
 ## 0.7.0
 
 ### Changed
