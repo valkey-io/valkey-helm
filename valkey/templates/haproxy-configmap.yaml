@@ -17,6 +17,9 @@ data:
     global
       log stdout format raw local0
       maxconn {{ .Values.haproxy.config.maxconn }}
+      {{- with .Values.haproxy.config.nbthread }}
+      nbthread {{ . }}
+      {{- end }}
 
     # Pod IPs change on every reschedule, so the backends are resolved at
     # runtime instead of once at startup.

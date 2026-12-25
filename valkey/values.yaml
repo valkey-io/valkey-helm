@@ -611,6 +611,10 @@ haproxy:
     listenIPv6: false
     # Maximum number of concurrent connections
     maxconn: 4096
+    # Number of HAProxy threads. Empty lets HAProxy start one thread per CPU
+    # it can see on the node, ignoring the container CPU limit.
+    # @schema oneOf:[{type: integer, minimum: 1}, {type: string, pattern: "^([1-9][0-9]*)?$"}, {type: "null"}]
+    nbthread: ""
     # Port serving /healthz for the Kubernetes probes. HAProxy answers it
     # itself, so probing does not open connections towards the Valkey nodes.
     # Not published through the service.
