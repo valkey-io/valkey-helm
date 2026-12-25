@@ -309,6 +309,19 @@ An unplanned failure can lose the last writes acknowledged by the old primary.
 
 **Probes:** `sentinel.startupProbe`, `sentinel.livenessProbe` and `sentinel.readinessProbe` set the timings of the Sentinel health probes.
 
+**DNS:** Sentinel resolves hostnames in its event loop, so one lost DNS reply stalls it for the resolver's timeout, 5 seconds by default with glibc, which is long enough to trigger TILT mode.
+If you see this, shorten the timeout with `sentinel.dnsConfig`. `sentinel.dnsPolicy` sets the pods' DNS policy.
+
+```yaml
+sentinel:
+  dnsConfig:
+    options:
+      - name: timeout
+        value: "1"
+      - name: attempts
+        value: "3"
+```
+
 Sentinel can be enabled on an existing replicated release with `helm upgrade`.
 
 #### HAProxy Front-End
@@ -703,6 +716,8 @@ Use the `valkey-operator` and `valkey-resources` charts in this repository inste
 | securityContext.runAsNonRoot | bool | `true` |  |
 | securityContext.runAsUser | int | `1000` |  |
 | sentinel.affinity | object | `{}` |  |
+| sentinel.dnsConfig | object | `{}` |  |
+| sentinel.dnsPolicy | string | `""` |  |
 | sentinel.downAfterMilliseconds | int | `5000` |  |
 | sentinel.enabled | bool | `false` |  |
 | sentinel.existingSecret | string | `""` |  |

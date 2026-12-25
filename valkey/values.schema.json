@@ -900,6 +900,19 @@
                 "affinity": {
                     "type": "object"
                 },
+                "dnsConfig": {
+                    "type": "object"
+                },
+                "dnsPolicy": {
+                    "type": "string",
+                    "enum": [
+                        "",
+                        "ClusterFirst",
+                        "ClusterFirstWithHostNet",
+                        "Default",
+                        "None"
+                    ]
+                },
                 "downAfterMilliseconds": {
                     "type": "integer"
                 },
