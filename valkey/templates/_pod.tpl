@@ -26,9 +26,9 @@ metadata:
     {{- with .Values.podAnnotations }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
-    checksum/initconfig: {{ include (print $.Template.BasePath "/init_config.yaml") . | sha256sum | trunc 32 | quote }}
+    checksum/initconfig: {{ include "valkey.configChecksum" (dict "template" "init_config.yaml" "context" $) | quote }}
     {{- if .Values.extraConfig }}
-    checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum | trunc 32 | quote }}
+    checksum/config: {{ include "valkey.configChecksum" (dict "template" "configmap.yaml" "context" $) | quote }}
     {{- end }}
     {{- with (include "valkey.authSecretChecksum" .) }}
     checksum/secret: {{ . | quote }}
