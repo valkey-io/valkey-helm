@@ -266,10 +266,11 @@ auth:
   # Example:
   # default:
   #   permissions: "~* &* +@all"
-  #   password: "secretpass"        # Inline password (fallback if usersExistingSecret not set)
-  #   passwordKey: "admin-pwd"      # Key in usersExistingSecret (defaults to username)
+  #   existingSecret: "admin-credentials"  # Instead of password or usersExistingSecret
+  #   passwordKey: "admin-pwd"      # Key in the Secret (defaults to username)
   # read-user:
   #   permissions: "~* -@all +@read +ping +info"
+  #   password: "secretpass"        # Inline password
 
   # Inline ACL configuration that will be appended after generated users.
   # NOTE: If using aclConfig, ensure the 'default' user is defined here.

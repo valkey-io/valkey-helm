@@ -294,16 +294,16 @@ data:
       elif [ -f "/valkey-auth-secret/${username}-password" ]; then
         # Fallback to inline password
         password=$(cat "/valkey-auth-secret/${username}-password")
-        log "Using inline password for user $username"
+        log "Using password file for user $username"
       else
         log "ERROR: No password found for user $username"
         return 1
       fi
       {{- else }}
-      # Use inline password only
+      # Read the per-user file from the generated or projected Secret
       if [ -f "/valkey-auth-secret/${username}-password" ]; then
         password=$(cat "/valkey-auth-secret/${username}-password")
-        log "Using inline password for user $username"
+        log "Using password file for user $username"
       else
         log "ERROR: No password found for user $username"
         return 1
@@ -385,10 +385,26 @@ data:
     {{- $passwordKey := $user.passwordKey | default $username }}
 
     # User: {{ $username }}
+    {{- if $user.existingSecret }}
+    # Hash the file directly. Command substitution would drop a trailing
+    # newline that secretKeyRef preserves in the probe's password.
+    password_file="/valkey-auth-secret/{{ $username }}-password"
+    if [ ! -s "$password_file" ]; then
+      log "ERROR: Missing or empty password for user {{ $username }}"
+      exit 1
+    fi
+    {{- if and $.Values.replica.enabled (or (eq $username $.Values.replica.replicationUser) (and $.Values.sentinel.enabled (eq $username $initMonitorUser))) }}
+    if [ "$(wc -l < "$password_file")" -ne 0 ]; then
+      log "ERROR: Replication and Sentinel passwords cannot contain a newline"
+      exit 1
+    fi
+    {{- end }}
+    PASSHASH=$(sha256sum < "$password_file") || exit 1
+    PASSHASH=${PASSHASH%% *}
+    {{- else }}
     PASSWORD=$(get_user_password "{{ $username }}" "{{ $passwordKey }}") || exit 1
-
-    # Hash the password and write ACL entry
     PASSHASH=$(printf '%s' "$PASSWORD" | sha256sum | cut -f 1 -d " ")
+    {{- end }}
     printf '%s\n' "user {{ $username }} on #$PASSHASH {{ $user.permissions }}" >> "$ACL_FILE"
 
     {{- end }}

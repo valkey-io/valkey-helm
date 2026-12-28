@@ -160,6 +160,43 @@ false
 {{- end -}}
 
 {{/*
+Mount just the selected key from each existing user Secret under the same
+filename as an inline password. Sentinel only reads its monitor user's key.
+*/}}
+{{- define "valkey.authVolume" -}}
+{{- $root := .root -}}
+{{- $sources := list -}}
+{{- $inlineItems := list -}}
+{{- range $name, $user := $root.Values.auth.aclUsers -}}
+  {{- if and $user.existingSecret (or (not $.onlyUser) (eq $name $.onlyUser)) -}}
+    {{- $item := dict "key" ($user.passwordKey | default $name) "path" (printf "%s-password" $name) -}}
+    {{- $sources = append $sources (dict "secret" (dict "name" $user.existingSecret "items" (list $item))) -}}
+  {{- else if and $user.password (not $.onlyUser) -}}
+    {{- $key := printf "%s-password" $name -}}
+    {{- $inlineItems = append $inlineItems (dict "key" $key "path" $key) -}}
+  {{- end -}}
+{{- end -}}
+{{- $secretName := printf "%s-auth" (include "valkey.fullname" $root) -}}
+{{- if $sources -}}
+  {{- /* The generated Secret can also hold the Sentinel endpoint password.
+         Projecting it would overwrite the ACL password of a user named sentinel. */ -}}
+  {{- if and $root.Values.auth.aclConfig (not .onlyUser) -}}
+    {{- $inlineItems = append $inlineItems (dict "key" "aclConfig" "path" "aclConfig") -}}
+  {{- end -}}
+  {{- if $inlineItems -}}
+    {{- $sources = append $sources (dict "secret" (dict "name" $secretName "items" $inlineItems)) -}}
+  {{- end -}}
+projected:
+  defaultMode: 0400
+  sources:{{ toYaml $sources | nindent 4 }}
+{{- else if eq (include "valkey.renderAuthSecret" $root) "true" -}}
+secret:
+  secretName: {{ $secretName }}
+  defaultMode: 0400
+{{- end -}}
+{{- end -}}
+
+{{/*
 Validate auth configuration
 */}}
 {{- define "valkey.validateAuthConfig" -}}
@@ -181,11 +218,20 @@ Validate auth configuration
       {{- if not $user.permissions }}
         {{- fail (printf "User '%s' in auth.aclUsers must have a 'permissions' field" $username) }}
       {{- end }}
-      {{- if not (or $user.password $hasUsersExistingSecret) }}
-        {{- fail (printf "User '%s' must have either 'password' field or auth.usersExistingSecret must be set" $username) }}
+      {{- if and $user.existingSecret (or $user.password $hasUsersExistingSecret) }}
+        {{- fail (printf "User '%s' cannot combine existingSecret with password or auth.usersExistingSecret" $username) }}
       {{- end }}
-      {{- if and $user.passwordKey (not $hasUsersExistingSecret) }}
-        {{- fail (printf "User '%s' has passwordKey but auth.usersExistingSecret is not set" $username) }}
+      {{- if and $user.existingSecret (not (regexMatch "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$" $username)) }}
+        {{- fail (printf "Invalid username '%s' for an existing Secret" $username) }}
+      {{- end }}
+      {{- if and $user.existingSecret $user.passwordKey (not (regexMatch "^[a-zA-Z0-9_.-]+$" $user.passwordKey)) }}
+        {{- fail (printf "Invalid passwordKey for user '%s'" $username) }}
+      {{- end }}
+      {{- if not (or $user.password $user.existingSecret $hasUsersExistingSecret) }}
+        {{- fail (printf "User '%s' requires password, existingSecret or auth.usersExistingSecret" $username) }}
+      {{- end }}
+      {{- if and $user.passwordKey (not (or $user.existingSecret $hasUsersExistingSecret)) }}
+        {{- fail (printf "User '%s' has passwordKey without existingSecret or auth.usersExistingSecret" $username) }}
       {{- end }}
     {{- end }}
   {{- end }}
@@ -668,8 +714,22 @@ is, is enabled without a customProbe. Returns "true" or "false".
 {{- end -}}
 
 {{/*
+Resolve a user's password for containers that read it from the environment.
+*/}}
+{{- define "valkey.userSecretKeyRef" -}}
+{{- $user := index .root.Values.auth.aclUsers .name -}}
+{{- if or $user.existingSecret .root.Values.auth.usersExistingSecret -}}
+name: {{ $user.existingSecret | default (tpl .root.Values.auth.usersExistingSecret .root) | quote }}
+key: {{ $user.passwordKey | default .name | quote }}
+{{- else -}}
+name: {{ include "valkey.fullname" .root }}-auth
+key: {{ .name }}-password
+{{- end -}}
+{{- end -}}
+
+{{/*
 Environment for the default health probes to authenticate as the default user.
-The password is resolved the way init.sh resolves it: the usersExistingSecret
+The password is resolved the way init.sh resolves it: an existing Secret
 key first, then the inline password. Kubernetes cannot fall back from one
 secretKeyRef to another, so both are passed (the first optional when the
 inline one can stand in) and the probe takes the first one set. The names are
@@ -680,12 +740,11 @@ default user is in auth.aclUsers and a default probe is rendered.
 {{- define "valkey.probeAuthEnv" -}}
 {{- $default := index (.Values.auth.aclUsers | default dict) "default" -}}
 {{- if and .Values.auth.enabled $default (include "valkey.usesDefaultProbe" . | eq "true") -}}
-{{- if .Values.auth.usersExistingSecret }}
+{{- if or $default.existingSecret .Values.auth.usersExistingSecret }}
 - name: VALKEY_PROBE_PASSWORD
   valueFrom:
     secretKeyRef:
-      name: {{ tpl .Values.auth.usersExistingSecret . }}
-      key: {{ $default.passwordKey | default "default" }}
+      {{- include "valkey.userSecretKeyRef" (dict "root" . "name" "default") | nindent 6 }}
       {{- if $default.password }}
       optional: true
       {{- end }}

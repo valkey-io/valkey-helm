@@ -2,6 +2,8 @@
 {{- include "valkey.validateAuthConfig" . }}
 {{- include "valkey.validateReplicaAuth" . }}
 {{- include "valkey.validateSentinelConfig" . }}
+{{- $monitorUser := .Values.sentinel.monitorUser | default .Values.replica.replicationUser }}
+{{- $authVolume := include "valkey.authVolume" (dict "root" . "onlyUser" $monitorUser) }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -133,7 +135,7 @@ spec:
               mountPath: /valkey-users-secret
               readOnly: true
             {{- end }}
-            {{- if (include "valkey.renderAuthSecret" .) | eq "true" }}
+            {{- if $authVolume }}
             - name: valkey-auth-secret
               mountPath: /valkey-auth-secret
               readOnly: true
@@ -163,11 +165,9 @@ spec:
             secretName: {{ tpl .Values.auth.usersExistingSecret . }}
             defaultMode: 0400
         {{- end }}
-        {{- if (include "valkey.renderAuthSecret" .) | eq "true" }}
+        {{- if $authVolume }}
         - name: valkey-auth-secret
-          secret:
-            secretName: {{ include "valkey.fullname" . }}-auth
-            defaultMode: 0400
+          {{- $authVolume | nindent 10 }}
         {{- end }}
         {{- end }}
       {{- /* Unset (null) inherits the top level value; an explicit empty value
