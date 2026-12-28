@@ -226,6 +226,10 @@ persistence:
   # replica.persistentVolumeClaimRetentionPolicy.
   keepOnUninstall: false
 
+# -- Size limit for the memory-backed emptyDir that holds valkey.conf and users.acl
+# (e.g. 16Mi). Leave empty to omit sizeLimit.
+configVolumeSizeLimit: ""
+
 # Additional volumes for the Valkey pod (Secrets, ConfigMaps or any other
 # volume type). extraVolumeMounts mounts them into the Valkey container,
 # metrics.exporter.extraVolumeMounts into the exporter, and containers from

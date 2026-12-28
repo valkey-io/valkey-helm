@@ -491,6 +491,24 @@ tests:
       - equal:
           path: spec.template.spec.runtimeClassName
           value: "gvisor"
+  - it: limits the memory-backed config volume independently of the data volume
+    template: templates/deploy_valkey.yaml
+    set:
+      configVolumeSizeLimit: 16Mi
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: valkey-conf
+            emptyDir:
+              medium: Memory
+              sizeLimit: 16Mi
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: valkey-data
+            emptyDir: {}
+
   # Regression test for #264: init.sh writes the config under /valkey-conf, so
   # the Deployment has to mount that volume in both containers and start the
   # server from the same path.
