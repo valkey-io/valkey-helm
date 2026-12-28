@@ -224,6 +224,14 @@ auth:
 Leave `auth.usersExistingSecret` unset in this mode. Other users can still
 have inline passwords, but each user can only have one password source.
 
+The ACL uses the exact bytes in the selected key, including a trailing newline.
+Replication and Sentinel monitor passwords must be single-line values without
+a trailing newline because Valkey reads them from its configuration file.
+
+Valkey builds its ACL when the Pod starts. Changing a Secret does not trigger
+a rollout. The new password takes effect when the affected Pods are recreated.
+Restarting just the Valkey container keeps the old ACL.
+
 **Inline passwords:**
 
 ```yaml
