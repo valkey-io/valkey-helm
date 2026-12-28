@@ -307,6 +307,9 @@ spec:
     - name: valkey-conf
       emptyDir:
         medium: Memory
+        {{- with .Values.configVolumeSizeLimit }}
+        sizeLimit: {{ . | quote }}
+        {{- end }}
     - name: scripts
       configMap:
         name: {{ include "valkey.fullname" . }}-init-scripts

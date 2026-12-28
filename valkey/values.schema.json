@@ -28,6 +28,9 @@
         "commonLabels": {
             "type": "object"
         },
+        "configVolumeSizeLimit": {
+            "type": "string"
+        },
         "deploymentStrategy": {
             "type": "string",
             "enum": [
