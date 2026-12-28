@@ -166,22 +166,30 @@ filename as an inline password. Sentinel only reads its monitor user's key.
 {{- define "valkey.authVolume" -}}
 {{- $root := .root -}}
 {{- $sources := list -}}
+{{- $inlineItems := list -}}
 {{- range $name, $user := $root.Values.auth.aclUsers -}}
   {{- if and $user.existingSecret (or (not $.onlyUser) (eq $name $.onlyUser)) -}}
     {{- $item := dict "key" ($user.passwordKey | default $name) "path" (printf "%s-password" $name) -}}
     {{- $sources = append $sources (dict "secret" (dict "name" $user.existingSecret "items" (list $item))) -}}
+  {{- else if and $user.password (not $.onlyUser) -}}
+    {{- $key := printf "%s-password" $name -}}
+    {{- $inlineItems = append $inlineItems (dict "key" $key "path" $key) -}}
   {{- end -}}
 {{- end -}}
-{{- $generated := eq (include "valkey.renderAuthSecret" $root) "true" -}}
 {{- $secretName := printf "%s-auth" (include "valkey.fullname" $root) -}}
 {{- if $sources -}}
-  {{- if and $generated (not .onlyUser) -}}
-    {{- $sources = append $sources (dict "secret" (dict "name" $secretName)) -}}
+  {{- /* The generated Secret can also hold the Sentinel endpoint password.
+         Projecting it would overwrite the ACL password of a user named sentinel. */ -}}
+  {{- if and $root.Values.auth.aclConfig (not .onlyUser) -}}
+    {{- $inlineItems = append $inlineItems (dict "key" "aclConfig" "path" "aclConfig") -}}
+  {{- end -}}
+  {{- if $inlineItems -}}
+    {{- $sources = append $sources (dict "secret" (dict "name" $secretName "items" $inlineItems)) -}}
   {{- end -}}
 projected:
   defaultMode: 0400
   sources:{{ toYaml $sources | nindent 4 }}
-{{- else if $generated -}}
+{{- else if eq (include "valkey.renderAuthSecret" $root) "true" -}}
 secret:
   secretName: {{ $secretName }}
   defaultMode: 0400
