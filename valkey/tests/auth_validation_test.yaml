@@ -47,7 +47,7 @@ tests:
     template: templates/deploy_valkey.yaml
     asserts:
       - failedTemplate:
-          errorPattern: "User 'default' must have either 'password' field or auth.usersExistingSecret must be set"
+          errorPattern: "User 'default' requires password, existingSecret or auth.usersExistingSecret"
 
   - it: should fail when user has passwordKey but no usersExistingSecret
     set:
@@ -60,7 +60,7 @@ tests:
     template: templates/deploy_valkey.yaml
     asserts:
       - failedTemplate:
-          errorPattern: "User 'default' has passwordKey but auth.usersExistingSecret is not set"
+          errorPattern: "User 'default' has passwordKey without existingSecret or auth.usersExistingSecret"
 
   - it: should succeed with aclUsers and inline passwords only
     set:

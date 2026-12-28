@@ -193,6 +193,28 @@ auth:
       passwordKey: "readonly-pwd"  # Custom Secret key
 ```
 
+**A separate Secret for each user:**
+
+When each account has its own Secret, set `existingSecret` on the user.
+The key defaults to the username. Two Secrets can use the same key:
+
+```yaml
+auth:
+  enabled: true
+  aclUsers:
+    default:
+      permissions: "~* &* +@all"
+      existingSecret: admin-credentials
+      passwordKey: password
+    readonly:
+      permissions: "~* -@all +@read +ping +info"
+      existingSecret: reader-credentials
+      passwordKey: password
+```
+
+Leave `auth.usersExistingSecret` unset in this mode. Other users can still
+have inline passwords, but each user can only have one password source.
+
 **Inline passwords:**
 
 ```yaml

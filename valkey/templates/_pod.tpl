@@ -10,6 +10,7 @@ Include it under the workload's spec.template with nindent 4.
 {{- $sentinel := and $replicated .Values.sentinel.enabled }}
 {{- $preStopFailover := and $sentinel .Values.sentinel.preStopFailover }}
 {{- $storage := .Values.persistence -}}
+{{- $authVolume := include "valkey.authVolume" (dict "root" .) -}}
 {{- include "valkey.validateMountPaths" . }}
 metadata:
   labels:
@@ -102,7 +103,7 @@ spec:
           mountPath: /valkey-users-secret
           readOnly: true
         {{- end }}
-        {{- if (include "valkey.renderAuthSecret" .) | eq "true" }}
+        {{- if $authVolume }}
         - name: valkey-auth-secret
           mountPath: /valkey-auth-secret
           readOnly: true
@@ -194,7 +195,7 @@ spec:
           mountPath: /valkey-users-secret
           readOnly: true
         {{- end }}
-        {{- if (include "valkey.renderAuthSecret" .) | eq "true" }}
+        {{- if $authVolume }}
         - name: valkey-auth-secret
           mountPath: /valkey-auth-secret
           readOnly: true
@@ -282,15 +283,7 @@ spec:
         - name: REDIS_PASSWORD
           valueFrom:
             secretKeyRef:
-              {{- if .Values.auth.usersExistingSecret }}
-              {{- $defaultUser := index .Values.auth.aclUsers "default" | default dict }}
-              {{- $passwordKey := $defaultUser.passwordKey | default "default" }}
-              name: {{ tpl .Values.auth.usersExistingSecret . }}
-              key: {{ $passwordKey }}
-              {{- else }}
-              name: {{ include "valkey.fullname" . }}-auth
-              key: default-password
-              {{- end }}
+              {{- include "valkey.userSecretKeyRef" (dict "root" . "name" "default") | nindent 14 }}
         {{- end }}
         {{- with .Values.metrics.exporter.extraEnv }}
         {{- toYaml . | nindent 8 }}
@@ -334,11 +327,9 @@ spec:
         secretName: {{ tpl .Values.auth.usersExistingSecret . }}
         defaultMode: 0400
     {{- end }}
-    {{- if (include "valkey.renderAuthSecret" .) | eq "true" }}
+    {{- if $authVolume }}
     - name: valkey-auth-secret
-      secret:
-        secretName: {{ include "valkey.fullname" . }}-auth
-        defaultMode: 0400
+      {{- $authVolume | nindent 6 }}
     {{- end }}
     {{- end }}
     {{- /* The StatefulSet provides the data volume through its volumeClaimTemplate */}}

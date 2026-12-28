@@ -1,6 +1,6 @@
 # valkey
 
-![Version: 1.1.1](https://img.shields.io/badge/Version-1.1.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 9.2.2](https://img.shields.io/badge/AppVersion-9.2.2-informational?style=flat-square)
+![Version: 1.2.0](https://img.shields.io/badge/Version-1.2.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: 9.2.2](https://img.shields.io/badge/AppVersion-9.2.2-informational?style=flat-square)
 
 Valkey, an open source, high-performance in-memory datastore
 
@@ -40,10 +40,10 @@ helm install valkey valkey/valkey
 **OCI registry:**
 
 ```bash
-helm install valkey oci://ghcr.io/valkey-io/valkey-helm/valkey --version 1.1.0
+helm install valkey oci://ghcr.io/valkey-io/valkey-helm/valkey --version 1.2.0
 ```
 
-The examples below use `valkey/valkey`; replace `valkey/valkey` with `oci://ghcr.io/valkey-io/valkey-helm/valkey --version 1.1.0` to install from the OCI registry.
+The examples below use `valkey/valkey`; replace `valkey/valkey` with `oci://ghcr.io/valkey-io/valkey-helm/valkey --version 1.2.0` to install from the OCI registry.
 Service names assume a release named `valkey`.
 
 These commands are the shortest way to try each mode and run without authentication.
@@ -201,6 +201,28 @@ auth:
       permissions: "~* -@all +@read +ping +info"
       passwordKey: "readonly-pwd"  # Custom Secret key
 ```
+
+**A separate Secret for each user:**
+
+When each account has its own Secret, set `existingSecret` on the user.
+The key defaults to the username. Two Secrets can use the same key:
+
+```yaml
+auth:
+  enabled: true
+  aclUsers:
+    default:
+      permissions: "~* &* +@all"
+      existingSecret: admin-credentials
+      passwordKey: password
+    readonly:
+      permissions: "~* -@all +@read +ping +info"
+      existingSecret: reader-credentials
+      passwordKey: password
+```
+
+Leave `auth.usersExistingSecret` unset in this mode. Other users can still
+have inline passwords, but each user can only have one password source.
 
 **Inline passwords:**
 

@@ -79,14 +79,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   {{- $checkUser := .Values.haproxy.checkUser | default "default" }}
-                  {{- $user := index .Values.auth.aclUsers $checkUser }}
-                  {{- if .Values.auth.usersExistingSecret }}
-                  name: {{ tpl .Values.auth.usersExistingSecret . }}
-                  key: {{ $user.passwordKey | default $checkUser }}
-                  {{- else }}
-                  name: {{ include "valkey.fullname" . }}-auth
-                  key: {{ $checkUser }}-password
-                  {{- end }}
+                  {{- include "valkey.userSecretKeyRef" (dict "root" . "name" $checkUser) | nindent 18 }}
           {{- end }}
           ports:
             - name: valkey-write

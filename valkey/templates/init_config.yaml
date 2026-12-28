@@ -294,16 +294,16 @@ data:
       elif [ -f "/valkey-auth-secret/${username}-password" ]; then
         # Fallback to inline password
         password=$(cat "/valkey-auth-secret/${username}-password")
-        log "Using inline password for user $username"
+        log "Using password file for user $username"
       else
         log "ERROR: No password found for user $username"
         return 1
       fi
       {{- else }}
-      # Use inline password only
+      # Read the per-user file from the generated or projected Secret
       if [ -f "/valkey-auth-secret/${username}-password" ]; then
         password=$(cat "/valkey-auth-secret/${username}-password")
-        log "Using inline password for user $username"
+        log "Using password file for user $username"
       else
         log "ERROR: No password found for user $username"
         return 1
