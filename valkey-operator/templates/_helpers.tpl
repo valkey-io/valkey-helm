@@ -72,6 +72,34 @@ Returns the operator container image
 {{- end -}}
 
 {{/*
+Returns the valkey default image
+*/}}
+{{- define "default-valkey-image" -}}
+{{- $defaultImages := (.Values.manager.defaultImages | default (dict "valkey" "valkey/valkey:9.0.0")) }}
+{{- $imagePlain := $defaultImages.valkey }}
+{{- $imageDict := $defaultImages.valkeyImage }}
+{{- if $imagePlain }}
+{{- printf "%s" $imagePlain }}
+{{- else }}
+{{- include "common.image" (dict "image" $imageDict) }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Returns the valkey exporter default image
+*/}}
+{{- define "default-exporter-image" -}}
+{{- $defaultImages := (.Values.manager.defaultImages | default (dict "exporter" "oliver006/redis_exporter:v1.88.0")) }}
+{{- $imagePlain := $defaultImages.exporter }}
+{{- $imageDict := $defaultImages.exporterImage }}
+{{- if $imagePlain }}
+{{- printf "%s" $imagePlain }}
+{{- else }}
+{{- include "common.image" (dict "image" $imageDict) }}
+{{- end -}}
+{{- end -}}
+
+{{/*
 The common image function that renders the container image
 */}}
 {{- define "common.image" -}}
