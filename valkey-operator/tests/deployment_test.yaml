@@ -80,6 +80,25 @@ tests:
           path: spec.template.spec.containers[0].args
           content: --default-valkey-image=valkey/valkey:9.0.0
 
+  - it: should support dict-based default images
+    set:
+      manager.defaultImages:
+        valkeyImage:
+          repository: valkey/valkey
+          registry: docker.io
+          tag: 9.0.9
+        exporterImage:
+          repository: oliver006/redis_exporter
+          registry: docker.io
+          tag: v1.96.0
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --default-valkey-image=docker.io/valkey/valkey:9.0.9
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --default-exporter-image=docker.io/oliver006/redis_exporter:v1.96.0
+
   - it: should place manager.args after the default images so they can override them
     set:
       manager.args:
