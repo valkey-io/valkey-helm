@@ -58,7 +58,7 @@ Selector labels
 */}}
 {{- define "valkey.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "valkey.name" . }}
-app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
 {{- end }}
 
 {{/*
@@ -285,7 +285,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 
 {{- define "valkey.sentinel.selectorLabels" -}}
 app.kubernetes.io/name: {{ printf "%s-sentinel" (include "valkey.name" . | trunc 54 | trimSuffix "-") }}
-app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
 app.kubernetes.io/component: sentinel
 {{- end -}}
 
@@ -493,7 +493,7 @@ name would make those select the proxy pods as well.
 */}}
 {{- define "valkey.haproxy.selectorLabels" -}}
 app.kubernetes.io/name: {{ printf "%s-haproxy" (include "valkey.name" . | trunc 55 | trimSuffix "-") }}
-app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
 app.kubernetes.io/component: haproxy
 {{- end -}}
 
