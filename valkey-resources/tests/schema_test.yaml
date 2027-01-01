@@ -145,6 +145,47 @@ tests:
       - failedTemplate:
           errorPattern: "intervalDays"
 
+  - it: accepts the v1.0.0 failback fields
+    set:
+      cluster.spec.failover.failback:
+        mode: Enabled
+        quietPeriodSeconds: 86400
+    asserts:
+      - equal:
+          path: spec.failover.failback.mode
+          value: Enabled
+      - equal:
+          path: spec.failover.failback.quietPeriodSeconds
+          value: 86400
+
+  - it: rejects a failback mode outside the CRD enum
+    set:
+      cluster.spec.failover.failback.mode: Always
+    asserts:
+      - failedTemplate:
+          errorPattern: "mode"
+
+  - it: rejects a failback quiet period below the CRD minimum
+    set:
+      cluster.spec.failover.failback.quietPeriodSeconds: 9
+    asserts:
+      - failedTemplate:
+          errorPattern: "quietPeriodSeconds"
+
+  - it: rejects an unknown key under failover
+    set:
+      cluster.spec.failover.failbak: {}
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional propert.*'failbak'"
+
+  - it: rejects more shards than the CRD maximum
+    set:
+      cluster.spec.shards: 16385
+    asserts:
+      - failedTemplate:
+          errorPattern: "shards"
+
   - it: rejects a numeric image tag
     set:
       cluster.image.tag: 9.0

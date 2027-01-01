@@ -172,6 +172,20 @@
               },
               "additionalProperties": false
             },
+            "failover": {
+              "type": ["object", "null"],
+              "properties": {
+                "failback": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "mode": {"type": ["string", "null"], "enum": ["Enabled", "Disabled", null]},
+                    "quietPeriodSeconds": {"type": ["integer", "null"], "minimum": 10, "maximum": 86400}
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
             "image": {"type": ["string", "null"]},
             "imagePullSecrets": {"type": ["array", "null"]},
             "networking": {
@@ -395,7 +409,7 @@
               "additionalProperties": false
             },
             "serviceAccountName": {"type": ["string", "null"]},
-            "shards": {"type": ["integer", "null"], "minimum": 1},
+            "shards": {"type": ["integer", "null"], "minimum": 1, "maximum": 16384},
             "terminationGracePeriodSeconds": {"type": ["integer", "null"], "minimum": 1},
             "users": {
               "type": ["array", "null"],

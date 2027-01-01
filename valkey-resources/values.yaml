@@ -100,7 +100,7 @@ cluster:
   # listed below, commented out, with its description. values.schema.json
   # follows the CRD and rejects unknown fields here; put fields this chart
   # does not know about in cluster.additionalSpec.
-  # Tested against operator appVersion (v0.10.0): scheduling under spec.scheduling,
+  # Tested against operator appVersion (v1.0.0): scheduling under spec.scheduling,
   # PDB as {mode: ...}, node.spread.shard|primaries|pods. See CHANGELOG.md.
   # String values are rendered via tpl, so free-form string fields may use Helm
   # templates. Helm validates values against the schema before tpl runs, so an
@@ -117,7 +117,7 @@ cluster:
     # operator default named in the sentence above where there is one.
 
     # Number of shard groups. Each group has one primary and replicasPerShard
-    # replicas. Minimum 1.
+    # replicas. Minimum 1, maximum 16384.
     shards: 3
 
     # Replicas in each shard, in addition to its primary. Minimum 0. The chart
@@ -125,7 +125,7 @@ cluster:
     # replicasPerShard: 1
 
     # Deprecated: use replicasPerShard, which has the same meaning. A spec
-    # cannot set both. Removed in v1beta1.
+    # cannot set both.
     # replicas: 1
 
     # Valkey image, used as written. Overrides cluster.image and
@@ -475,12 +475,27 @@ cluster:
     # but reported as a warning.
     # terminationGracePeriodSeconds: 60
 
+    # Failover behaviour.
+    # failover:
+    #   # Failback hands each shard's primary role back to its node-index 0
+    #   # member after a failover moved it away, with a graceful CLUSTER
+    #   # FAILOVER.
+    #   failback:
+    #     # Enabled or Disabled (default). Enabling it on a running cluster
+    #     # fails back every shard whose primary is away from node-index 0,
+    #     # one shard at a time.
+    #     mode: Enabled
+    #     # Seconds the node-index 0 member must stay in sync before failback
+    #     # after a failover outside a roll. 10 to 86400; the operator uses 300
+    #     # when unset.
+    #     quietPeriodSeconds: 300
+
     # StatefulSet (default) or Deployment. What each ValkeyNode creates.
     # Immutable.
     # workloadType: StatefulSet
 
-    # Deprecated: use acl.users. It cannot be combined with acl.users and is
-    # removed in v1beta1. Items take the acl.users fields name, permissions,
+    # Deprecated: use acl.users. It cannot be combined with acl.users. Items
+    # take the acl.users fields name, permissions,
     # commands, keys and channels. In place of state and password they take
     # enabled, nopass, resetpass and passwordSecret. Only the top-level key is
     # listed here.

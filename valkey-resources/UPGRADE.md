@@ -2,6 +2,14 @@
 
 ## From 0.7.x
 
+### ValkeyCluster API v1beta1
+
+**What changed:** the chart's `appVersion` is operator v1.0.0, and it renders the ValkeyCluster as `valkey.io/v1beta1` in place of `valkey.io/v1alpha1`. The two versions have the same schema, so `cluster.spec` values need no change.
+
+**Who is affected:** every release. Upgrade the `valkey-operator` chart to 1.0.0 first, as its [UPGRADE.md](../valkey-operator/UPGRADE.md) describes. Its CRDs serve `v1beta1`. The 0.10.x CRDs do not, and the upgrade fails with `no matches for kind "ValkeyCluster" in version "valkey.io/v1beta1"` and changes nothing.
+
+The new `apiVersion` does not replace the ValkeyCluster or roll its pods. `helm rollback` to 0.7.x renders `v1alpha1` again, which the 1.0 CRD still serves.
+
 ### Images in the ValkeyCluster
 
 **What changed:** the chart now renders `spec.image` and `spec.exporter.image` from `cluster.image` and `cluster.exporter.image`. Before, both were empty and the operator used its default images.

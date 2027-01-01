@@ -1,15 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
 ### Added
 
+- `cluster.spec.failover.failback`, with `mode` and `quietPeriodSeconds`, new in operator v1.0.0. Failback hands each shard's primary role back to its `node-index=0` member after a failover. It is off by default.
 - `cluster.image` and `cluster.exporter.image` (`registry`, `repository`, `tag`, `sha`) set `spec.image` and `spec.exporter.image`, rendered as `[registry/]repository[:tag][@sha256:sha]`. The defaults are `valkey/valkey:9.0.0` and `oliver006/redis_exporter:v1.88.0`, the images in the operator chart's `manager.defaultImages`. `global.imageRegistry` replaces the registry of both. A non-empty `cluster.spec.image` or `cluster.spec.exporter.image` wins over these values and over `global.imageRegistry`. See [Images in the ValkeyCluster](UPGRADE.md#images-in-the-valkeycluster).
 - `global.imagePullSecrets` is appended to `spec.imagePullSecrets`, de-duplicated by name. A parent chart that already sets it now rolls the pods on upgrade: see [UPGRADE.md](UPGRADE.md#globalimagepullsecrets).
 - `cluster.image.pullPolicy` and `cluster.exporter.image.pullPolicy` set `imagePullPolicy` on the `server` and `metrics-exporter` containers. An explicit `imagePullPolicy` on the container entry wins, and the exporter policy is skipped while the exporter is disabled.
 
 ### Changed
 
+- `appVersion` defaults to operator **v1.0.0** (up from v0.10.0), and the chart renders the ValkeyCluster as `valkey.io/v1beta1`. Upgrade the `valkey-operator` chart to 1.0.0 first, which installs CRDs that serve `v1beta1`. The `v1beta1` schema matches `v1alpha1`, so values need no change. See the [v1.0.0 release notes](https://github.com/valkey-io/valkey-operator/releases/tag/v1.0.0) and [UPGRADE.md](UPGRADE.md).
+- `cluster.spec` is validated against the v1.0.0 CRD. `shards` accepts at most 16384.
 - The chart now renders `spec.image` and `spec.exporter.image`. With the operator chart's default images, the strings match and no pod rolls. A chart release that bumps the default image tag upgrades Valkey for users who do not set `cluster.image.tag`.
 - `cluster` accepts `image` and `exporter` beside `annotations`, `labels`, `spec`, `additionalSpec` and `additionalSpecString`.
 - In `cluster.additionalSpec` and `cluster.additionalSpecString`, an empty string for `image` or `exporter.image` counts as unset, and `cluster.image` or `cluster.exporter.image` applies.
